@@ -25,7 +25,7 @@ function initSound(){
    const s=ac.createBufferSource()
    s.buffer=buffer;s.loop=true;s.playbackRate.value=.96+Math.random()*.08
    s.connect(gain);s.start(0,Math.random()*6)
-  }).catch(()=>notify('Ambience unavailable · Open with Play Drift FM'))
+  }).catch(()=>notify('Ambience unavailable · Open with Play Elsewhere'))
  }
  clip('click').then(b=>clickBuffer=b).catch(()=>{})
  adjust()

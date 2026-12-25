@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0"
-title Drift FM
+title Elsewhere
 node server.cjs --open

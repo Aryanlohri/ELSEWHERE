@@ -19,7 +19,7 @@ server.on('error',err=>{
  http.get(root,r=>{if(r.headers['x-drift']&&process.argv.includes('--open'))open();else console.log('Port busy',port);r.resume()})
 })
 server.listen(port,'127.0.0.1',()=>{
- console.log('Drift FM is ready at '+root+' · Close this window to stop.')
+ console.log('Elsewhere is ready at '+root+' · Close this window to stop.')
  if(process.argv.includes('--open'))open()
 })
 
