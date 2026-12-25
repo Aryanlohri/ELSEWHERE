@@ -1,4 +1,4 @@
-const channels={rain:'Rain on glass',street:'Street',cafe:'Café',wind:'Wind',vinyl:'Vinyl',fire:'Fireplace',birds:'Birdsong',water:'Water'}
+const channels={rain:'Rain on glass',street:'Street',cafe:'Café',wind:'Wind',vinyl:'Vinyl',fire:'Fireplace',birds:'Birdsong',water:'Water',rail:'Train carriage',insects:'Evening insects',rumble:'Distant thunder'}
 let ac,bus,air,streetPan,clickBuffer,alone=false,fadeFactor=1
 const layers={}
 async function clip(name){
