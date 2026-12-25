@@ -61,6 +61,10 @@ function bindDeck(){
   card.onclick=()=>visit(a)
   $('artCards').append(card)
  }
+ $('deck').onwheel=e=>{
+  if(e.ctrlKey||!e.deltaY)return
+  e.preventDefault();setLevel(prefs.volume-3*Math.sign(e.deltaY))
+ }
  $('backStation').onclick=()=>$('prev').click()
  $('skipStation').onclick=()=>$('next').click()
  $('quickMute').onclick=()=>$('mute').click()
