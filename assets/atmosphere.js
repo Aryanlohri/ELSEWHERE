@@ -14,6 +14,53 @@ const glassDrops = Array.from({length:48}, (_, i) => ({
 }))
 const ripples = []
 const embers = []
+const shootingStars = []
+const lanterns = []
+let nextShootingStar = 14 + Math.random() * 18
+const NIGHT_SKY_SCENES = new Set(['skyline','nightdrive','waters','train','konbini','backstreet','tower'])
+const FIREFLY_SCENES = new Set(['cornercafe','backstreet','cloud','waters'])
+window.vizMode = read('vizMode', 'horizon')
+window.fftBins = null
+
+function spawnShootingStar(t, fromX) {
+  shootingStars.push({
+    x: fromX ?? (220 + Math.random() * 980),
+    y: 45 + Math.random() * 165,
+    vx: 380 + Math.random() * 210,
+    vy: 115 + Math.random() * 75,
+    t,
+    life: 0.9 + Math.random() * 0.45
+  })
+}
+
+function spawnLantern(sx, sy, t) {
+  lanterns.push({
+    x: sx,
+    y: sy,
+    vx: (Math.random() - 0.5) * 14,
+    vy: -24 - Math.random() * 18,
+    phase: Math.random() * Math.PI * 2,
+    t,
+    life: 9 + Math.random() * 5
+  })
+  if (lanterns.length > 14) lanterns.shift()
+}
+
+// Double-click open backdrop to release a shooting star or floating paper lantern!
+document.addEventListener('dblclick', e => {
+  if (e.target.closest('header,footer,dialog,button,input,aside')) return
+  if (!visibleArt || !motionAllowed()) return
+  const now = performance.now() / 1000
+  if (NIGHT_SKY_SCENES.has(visibleArt.id) && e.clientY < innerHeight * 0.55) {
+    spawnShootingStar(now, (e.clientX / (innerWidth || 1)) * 1200)
+  } else {
+    const {width, focalX = 0.5} = visibleArt
+    const scale = Math.max(innerWidth / width, innerHeight / 900)
+    const ox = (innerWidth - width * scale) * focalX
+    const oy = (innerHeight - 900 * scale) / 2
+    spawnLantern((e.clientX - ox) / scale, (e.clientY - oy) / scale, now)
+  }
+}, {passive:true})
 
 // Smooth pointer parallax state.
 let targetPX = 0, targetPY = 0, px = 0, py = 0, pointerVelX = 0, pointerVelY = 0
@@ -119,13 +166,187 @@ function animateAtmosphere() {
     )
     painters[id]?.(g, t)
     painters.weather?.(g, t, id, effect())
+    drawSkyMagic(g, t, id)
     drawInteractiveParticles(g, t)
     grain(g, t)
     g.restore()
+
+    // Viewport-space living visualizers (Horizon / Orbital / Aurora) + Stillness glass touch halo.
+    drawAmbientVisualizer(g, w, h, d, t)
   }
   requestAnimationFrame(frame)
 }
 animateAtmosphere()
+
+function drawSkyMagic(g, t, id) {
+  // Rare automatic shooting stars across night skies.
+  if (NIGHT_SKY_SCENES.has(id) && t > nextShootingStar) {
+    spawnShootingStar(t)
+    nextShootingStar = t + 18 + Math.random() * 34
+  }
+  for (let i = shootingStars.length - 1; i >= 0; i--) {
+    const s = shootingStars[i]
+    const age = (t - s.t) / s.life
+    if (age >= 1) { shootingStars.splice(i, 1); continue }
+    const x = s.x + s.vx * (t - s.t)
+    const y = s.y + s.vy * (t - s.t)
+    const tailLen = 95 + 55 * Math.sin(age * Math.PI)
+    const norm = Math.hypot(s.vx, s.vy)
+    const tx = x - (s.vx / norm) * tailLen
+    const ty = y - (s.vy / norm) * tailLen
+    const alpha = Math.sin(age * Math.PI) * 0.85
+    g.save()
+    const grad = g.createLinearGradient(tx, ty, x, y)
+    grad.addColorStop(0, 'rgba(255,245,228,0)')
+    grad.addColorStop(1, `rgba(255,248,234,${alpha.toFixed(3)})`)
+    g.strokeStyle = grad
+    g.lineWidth = 1.9
+    g.lineCap = 'round'
+    g.beginPath(); g.moveTo(tx, ty); g.lineTo(x, y); g.stroke()
+    halo(g, x, y, 8, '#fff7e6', alpha * 0.8)
+    g.restore()
+  }
+  // Floating warm wish lanterns summoned by double-clicking.
+  for (let i = lanterns.length - 1; i >= 0; i--) {
+    const l = lanterns[i]
+    const age = (t - l.t) / l.life
+    if (age >= 1) { lanterns.splice(i, 1); continue }
+    const lx = l.x + l.vx * (t - l.t) + Math.sin(t * 0.8 + l.phase) * 18
+    const ly = l.y + l.vy * (t - l.t)
+    const fade = Math.sin(age * Math.PI)
+    const scale = 1 - age * 0.45
+    g.save()
+    g.globalCompositeOperation = 'screen'
+    halo(g, lx, ly, 36 * scale, '#ffab5e', 0.34 * fade)
+    g.globalAlpha = 0.85 * fade
+    g.fillStyle = '#ffe2ab'
+    g.beginPath()
+    g.roundRect(lx - 5 * scale, ly - 7 * scale, 10 * scale, 13 * scale, 3 * scale)
+    g.fill()
+    g.restore()
+  }
+  // Gentle drifting fireflies along outdoor edges.
+  if (FIREFLY_SCENES.has(id)) {
+    g.save()
+    g.globalCompositeOperation = 'screen'
+    for (let i = 0; i < 14; i++) {
+      const side = i % 2 === 0 ? 0.08 + (i * 0.017) % 0.24 : 0.68 + (i * 0.019) % 0.24
+      const fx = side * 1600 + Math.sin(t * 0.42 + i * 2.1) * 34
+      const fy = 430 + ((i * 83) % 340) + Math.cos(t * 0.38 + i * 1.7) * 26
+      const glow = Math.pow(0.5 + 0.5 * Math.sin(t * (1.1 + (i % 4) * 0.25) + i * 3.1), 3)
+      if (glow > 0.08) halo(g, fx, fy, 10 + 10 * glow, '#ffe69e', 0.42 * glow)
+    }
+    g.restore()
+  }
+}
+
+function drawAmbientVisualizer(g, w, h, d, t) {
+  const mode = window.vizMode || 'horizon'
+  const playing = document.body.dataset.state === 'playing'
+  const warm = getComputedStyle(document.documentElement).getPropertyValue('--warm').trim() || '#ffd0af'
+  const energy = typeof window.audioEnergy === 'number' ? window.audioEnergy : 0
+  const liveFFT = Array.isArray(window.fftBins) && window.fftBins.length > 0 && document.body.classList.contains('fft-live')
+
+  // Subtle backlit glass touch halo following cursor in Stillness mode.
+  if (document.body.classList.contains('still')) {
+    const cx = (px * 0.5 + 0.5) * w
+    const cy = (py * 0.5 + 0.5) * h
+    halo(g, cx, cy, 180 * d, '#fff2df', 0.045)
+  }
+
+  if (mode === 'off') return
+  const strength = playing ? (liveFFT ? (0.42 + energy * 0.85) : 0.38) : 0.12
+
+  if (mode === 'horizon') {
+    // Whisper-soft undulating frequency horizon ribbon behind the capsule player.
+    g.save()
+    g.globalCompositeOperation = 'screen'
+    const baseY = h - 42 * d
+    for (let layer = 0; layer < 2; layer++) {
+      g.beginPath()
+      const steps = 48
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps
+        const env = Math.sin(u * Math.PI)
+        const bin = liveFFT ? (window.fftBins[Math.floor(u * (window.fftBins.length - 1))] || 0) : 0
+        const wave = Math.sin(u * (7 + layer * 3) + t * (1.35 + layer * 0.45)) * 0.5 +
+                     Math.cos(u * (12 - layer * 2) - t * 0.9) * 0.35
+        const amp = (10 + layer * 8 + bin * 44) * d * strength * env
+        const x = u * w
+        const y = baseY - Math.abs(wave * amp) - (layer === 0 ? 4 * d * env : 0)
+        if (i === 0) g.moveTo(x, y)
+        else g.lineTo(x, y)
+      }
+      g.strokeStyle = layer === 0 ? warm : '#a8c8ff'
+      g.globalAlpha = (layer === 0 ? 0.36 : 0.18) * (playing ? 1 : 0.55)
+      g.lineWidth = (layer === 0 ? 1.8 : 1.1) * d
+      g.shadowColor = layer === 0 ? warm : '#a8c8ff'
+      g.shadowBlur = 14 * d
+      g.stroke()
+    }
+    g.restore()
+  } else if (mode === 'orbital') {
+    // Delicate celestial vinyl/sonar rings orbiting center viewport.
+    g.save()
+    g.globalCompositeOperation = 'screen'
+    const cx = w * 0.5, cy = h * 0.5
+    const baseR = Math.min(w, h) * 0.23
+    for (let rIdx = 0; rIdx < 3; rIdx++) {
+      const pulse = Math.sin(t * (0.9 + rIdx * 0.28) + rIdx * 2.1) * 6 * d
+      const r = baseR + rIdx * 36 * d + pulse + energy * (18 + rIdx * 10) * d
+      g.beginPath()
+      const segs = 72
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2
+        const bin = liveFFT ? (window.fftBins[i % window.fftBins.length] || 0) : 0
+        const wobble = (Math.sin(a * (5 + rIdx) + t * 1.4) * 3 + bin * 18) * d * strength
+        const pxR = cx + Math.cos(a) * (r + wobble)
+        const pyR = cy + Math.sin(a) * (r + wobble)
+        if (i === 0) g.moveTo(pxR, pyR)
+        else g.lineTo(pxR, pyR)
+      }
+      g.closePath()
+      g.strokeStyle = rIdx === 1 ? '#b8d4ff' : warm
+      g.globalAlpha = (0.20 - rIdx * 0.045) * (playing ? 1.15 : 0.45)
+      g.lineWidth = 1.2 * d
+      g.stroke()
+    }
+    g.restore()
+  } else if (mode === 'aurora') {
+    // Slow translucent northern-lights ribbons drifting across the upper sky.
+    g.save()
+    g.globalCompositeOperation = 'screen'
+    for (let band = 0; band < 3; band++) {
+      const topY = h * (0.04 + band * 0.05)
+      const bandH = h * (0.24 + band * 0.04)
+      g.beginPath()
+      const steps = 42
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps
+        const drift = Math.sin(u * 4.5 + t * (0.28 + band * 0.09) + band * 1.8) * 38 * d
+        const x = u * w
+        const y = topY + bandH * 0.4 + drift - energy * 16 * d * Math.sin(u * Math.PI)
+        if (i === 0) g.moveTo(x, y)
+        else g.lineTo(x, y)
+      }
+      for (let i = steps; i >= 0; i--) {
+        const u = i / steps
+        const drift = Math.cos(u * 3.8 + t * 0.22 + band) * 34 * d
+        g.lineTo(u * w, topY + bandH + drift)
+      }
+      g.closePath()
+      const grad = g.createLinearGradient(0, topY, 0, topY + bandH)
+      const col = band === 0 ? warm : band === 1 ? '#72f0d4' : '#96a8ff'
+      grad.addColorStop(0, 'rgba(0,0,0,0)')
+      grad.addColorStop(0.5, col)
+      grad.addColorStop(1, 'rgba(0,0,0,0)')
+      g.fillStyle = grad
+      g.globalAlpha = (0.065 + energy * 0.065) * (playing ? 1.15 : 0.72)
+      g.fill()
+    }
+    g.restore()
+  }
+}
 
 function drawInteractiveParticles(g, t) {
   for (let i = ripples.length - 1; i >= 0; i--) {

@@ -1,0 +1,17 @@
+{
+  "name": "Elsewhere · Ambient World Radio",
+  "short_name": "Elsewhere",
+  "description": "World radio, Audius artist radio, 4K animated scenes, ambient soundscapes, quotes, and focus rituals.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d18",
+  "theme_color": "#11141c",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

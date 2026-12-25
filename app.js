@@ -366,6 +366,7 @@ window.audioEnergy = 0
 function detachFFT() {
   cancelAnimationFrame(fftRaf)
   window.audioEnergy = 0
+  window.fftBins = null
   document.body.classList.remove('fft-live')
   document.documentElement.style.setProperty('--energy', '0')
 }
@@ -395,6 +396,10 @@ function attachFFT(player) {
         sum += val
         barEls[i].style.height = (3 + val * 13).toFixed(1) + 'px'
       }
+      // Share 16 normalized spectrum bins with Horizon / Orbital / Aurora canvas visualizers.
+      const outBins = []
+      for (let j = 0; j < 16; j++) outBins.push((fftData[j * 2 + 1] || 0) / 255)
+      window.fftBins = outBins
       const energy = Math.min(1, (sum / barEls.length) * 1.45)
       window.audioEnergy = energy
       document.documentElement.style.setProperty('--energy', energy.toFixed(3))
@@ -1285,7 +1290,8 @@ $('explore').onclick = $('station').onclick = () => {
 document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key === 'Escape') {
-    if ($('levels').dataset.open === 'true') { volumePanel(false); $('volume').focus() }
+    if (typeof breathActive !== 'undefined' && breathActive && typeof stopBreathwork === 'function') stopBreathwork()
+    else if ($('levels').dataset.open === 'true') { volumePanel(false); $('volume').focus() }
     else setStillness(false)
     return
   }
@@ -1295,8 +1301,96 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') step(-1)
   if (e.key.toLowerCase() === 's') $('still').click()
   if (e.key.toLowerCase() === 'f') $('focus').click()
+  if (e.key.toLowerCase() === 'v') {
+    const order = ['horizon', 'orbital', 'aurora', 'off']
+    const cur = window.vizMode || read('vizMode', 'horizon')
+    setVizMode(order[(order.indexOf(cur) + 1) % order.length])
+  }
   if (e.key === '/') { e.preventDefault(); $('explore').click() }
 })
+
+// Ambient visualizer mode switcher ('horizon' | 'orbital' | 'aurora' | 'off').
+function setVizMode(mode) {
+  window.vizMode = mode
+  save('vizMode', mode)
+  for (const btn of document.querySelectorAll('[data-viz]')) {
+    btn.ariaPressed = String(btn.dataset.viz === mode)
+  }
+  if (typeof playTactileClick === 'function') playTactileClick()
+  announce('Visualizer · ' + mode.charAt(0).toUpperCase() + mode.slice(1))
+}
+for (const btn of document.querySelectorAll('[data-viz]')) {
+  btn.onclick = () => setVizMode(btn.dataset.viz)
+}
+for (const btn of document.querySelectorAll('[data-viz]')) {
+  btn.ariaPressed = String(btn.dataset.viz === read('vizMode', 'horizon'))
+}
+
+// Local Audio Drag-and-Drop / File Picker (zero upload, 0ms instant FFT playback!).
+let localBlobUrls = []
+function loadLocalAudioFiles(fileList) {
+  const files = [...(fileList || [])].filter(f => /\.(mp3|wav|flac|m4a|ogg|aac|opus)$/i.test(f.name) || f.type.startsWith('audio/'))
+  if (!files.length) {
+    announce('No supported audio files found')
+    return
+  }
+  const tracks = files.map((file, i) => {
+    const url = URL.createObjectURL(file)
+    localBlobUrls.push(url)
+    const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim()
+    return {
+      id: 'local_' + Date.now() + '_' + i,
+      name: cleanName || file.name,
+      artist: 'Local File',
+      album: 'Imported Audio',
+      city: 'Local',
+      country: 'Device',
+      x: 0,
+      y: 0,
+      url,
+      length: 0,
+      isTrack: true,
+      source: 'local'
+    }
+  })
+  queue = tracks
+  closeSpotifyDock()
+  if ($('directory').open) $('directory').close()
+  tune(tracks[0])
+  announce('Loaded ' + tracks.length + ' local ' + (tracks.length === 1 ? 'track' : 'tracks'))
+}
+if ($('localBtn')) $('localBtn').onclick = () => $('localFileInput')?.click()
+if ($('localFileInput')) {
+  $('localFileInput').onchange = e => {
+    loadLocalAudioFiles(e.target.files)
+    e.target.value = ''
+  }
+}
+let dragDepth = 0
+document.addEventListener('dragenter', e => {
+  if (!e.dataTransfer?.types?.includes('Files')) return
+  dragDepth++
+  if ($('dropOverlay')) $('dropOverlay').hidden = false
+})
+document.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0 && $('dropOverlay')) $('dropOverlay').hidden = true
+})
+document.addEventListener('dragover', e => {
+  if (e.dataTransfer?.types?.includes('Files')) e.preventDefault()
+})
+document.addEventListener('drop', e => {
+  if (!e.dataTransfer?.files?.length) return
+  e.preventDefault()
+  dragDepth = 0
+  if ($('dropOverlay')) $('dropOverlay').hidden = true
+  loadLocalAudioFiles(e.dataTransfer.files)
+})
+
+if (typeof setupCommandPalette === 'function') setupCommandPalette()
+if ('serviceWorker' in navigator && location.hostname === '127.0.0.1') {
+  navigator.serviceWorker.register('sw.js').catch(() => {})
+}
 
 showStation()
 updateVolume()

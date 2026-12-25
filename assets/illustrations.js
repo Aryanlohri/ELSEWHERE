@@ -530,3 +530,30 @@ document.addEventListener('touchend', e => {
   const index = deck.indexOf(pending) + (dx < 0 ? 1 : -1)
   displayArt(deck[(index + deck.length) % deck.length])
 }, {passive:true})
+
+// Auto-Drift living gallery wall: glides through your active 4K scenes every 5 minutes.
+let autoDriftTimer = 0
+let autoDriftEnabled = read('autoDriftScenes', false)
+function setAutoDriftScenes(on) {
+  autoDriftEnabled = !!on
+  save('autoDriftScenes', autoDriftEnabled)
+  clearInterval(autoDriftTimer)
+  if ($('autoDriftScenes')) $('autoDriftScenes').checked = autoDriftEnabled
+  if (autoDriftEnabled) {
+    autoDriftTimer = setInterval(() => {
+      if (compareMode || document.hidden) return
+      const deck = activeDeck()
+      if (deck.length <= 1) return
+      const idx = deck.findIndex(a => a.id === (pending?.id || visibleArt?.id))
+      displayArt(deck[(idx + 1) % deck.length])
+    }, 5 * 60 * 1000)
+  }
+}
+if ($('autoDriftScenes')) {
+  $('autoDriftScenes').checked = autoDriftEnabled
+  $('autoDriftScenes').onchange = () => {
+    setAutoDriftScenes($('autoDriftScenes').checked)
+    announce(autoDriftEnabled ? 'Auto-drift scenes · every 5 min' : 'Auto-drift paused')
+  }
+}
+if (autoDriftEnabled) setAutoDriftScenes(true)

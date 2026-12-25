@@ -14,11 +14,14 @@ With Node.js installed, double-click **Play Elsewhere.cmd** on Windows or run `n
 - **Night-Earth Atlas (`Stations → Atlas`):** Dotted constellation world map plotted from station coordinates, showing solar glow, hover tooltips, curved tuning arcs, and your recent listening trail.
 - **Audius & Artist Radio (`Stations → Audius`):** Fast zero-login full-track streaming (`CORS: *`) with real **Web Audio FFT reactive bars**, cover art everywhere (mixer, rows, OS media keys), **Liked / Artists / Recent** library tabs, in-modal **Artist Profile Peek**, preloaded crossfades, and continuous **related-artist radio** via `/users/{id}/related`.
 - **Spotify Dock (`Stations → Spotify`):** Paste any `open.spotify.com` playlist, album, or track link to play Spotify's official embed alongside Elsewhere's scenes, soundscapes, and focus timer.
-- **Mix & Atmosphere:** Click the leftmost icon on the player for Radio volume, scene-curated **3-channel local ambient loops**, live **weather overlay** (`Auto · Clear · Rain · Fog · Snow`), **Sky Sync** solar grading, **sleep timer** with 20-second fade-out, and an opt-in tactile switch click.
+- **Local Audio Drop (`+ Local` or drag-and-drop):** Drop `.mp3`, `.wav`, `.flac`, `.m4a`, or `.ogg` files anywhere on the window for zero-upload, instant playback with live FFT visualizers and sleep fade.
+- **Mix & Atmosphere:** Click the leftmost icon on the player for Radio volume, scene-curated **3-channel local ambient loops**, live **weather overlay** (`Auto · Clear · Rain · Fog · Snow`), **audio-reactive visualizer** (`Horizon · Orbital · Aurora · Off`), **Sky Sync** solar grading, **sleep timer** with 20-second fade-out, and an opt-in tactile switch click.
+- **Command Palette (`Ctrl+K` / `⌘K`):** Fuzzy launcher jumping instantly across all 13 scenes, Escape presets, weather, visualizers, breathwork, sleep timers, quotes, and 4,648 stations.
+- **Hidden World Magic:** Rare shooting stars streak across night skies; **double-click** the open sky to summon a wish star or release a floating paper lantern. Installable as a standalone desktop/mobile **PWA** (`manifest.webmanifest` + offline-safe network-first `sw.js`).
 
 ## 4K Illustrations & Curated Escapes
 
-12 refined **3840px-wide WebP** scenes (`assets/4k/*.webp`) plus **Midnight Skyline**, a live procedural parallax canvas cityscape. Open **Illustrations** to launch one-click **Escape Presets** (*Rainy Study*, *Midnight Tokyo*, *Last Train Home*, *Corner Café*) or use **Compare** with **Clock test** to shortlist and hide scenes.
+12 refined **3840px-wide WebP** scenes (`assets/4k/*.webp`) plus **Midnight Skyline**, a live procedural parallax canvas cityscape. Open **Illustrations** to launch one-click **Escape Presets** (*Rainy Study*, *Midnight Tokyo*, *Last Train Home*, *Corner Café*), toggle **Auto-drift** (cycles scenes every 5 minutes), or use **Compare** with **Clock test** to shortlist and hide scenes.
 
 ## Corner Whisper Quotes
 
@@ -28,16 +31,18 @@ Always-visible italic quotes in the lower-left corner refreshing every **10 minu
 
 ![Focus during The Last Train](docs/stillness.jpg)
 
-**Stillness** frames a minimal clock and circular SVG progress ring (with a slow breathing cadence during Breaks). **Focus** tracks intentions, wall-clock deadlines, optional 5-minute automatic breaks, a gentle Web Audio singing-bowl completion chime, collectible completion stamps, and a persisted session journal.
+**Stillness** frames a minimal clock and circular SVG progress ring (with a slow breathing cadence during Breaks). **Focus** tracks intentions, wall-clock deadlines, optional 5-minute automatic breaks, **Guided Breathwork** (*Box 4-4-4-4*, *Calm 4-7-8*, *Coherent 5-5*), a gentle Web Audio singing-bowl completion chime, collectible completion stamps, and a **7-day focus sparkline & streak journal**.
 
 | Shortcut | Action |
 | --- | --- |
+| `Ctrl/⌘ + K` | Open Command Palette |
 | `/` | Search stations |
 | `Space` | Play or pause outside a control |
 | `Left / Right` | Previous or next station / track |
 | `S` | Toggle Stillness |
-| `F` | Open Focus |
-| `Escape` | Close controls or leave Stillness / Compare |
+| `F` | Open Focus / Breathwork |
+| `V` | Cycle Visualizer (`Horizon / Orbital / Aurora / Off`) |
+| `Escape` | Close controls or leave Stillness / Breathwork / Compare |
 
 ## Development
 

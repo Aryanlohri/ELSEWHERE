@@ -62,8 +62,132 @@ svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.55;stroke-linecap:
 header,nav,footer,.heading,.actions,.filters,label{display:flex;align-items:center}
 header,footer{transition:opacity .85s var(--ease)}
 
+/* Command Palette button, Breathwork, Drop Overlay, Visualizer Strip, 7-day Sparkline */
+#cmdBtn{
+  font:450 10.5px/1 Mono,monospace;color:rgba(255,247,237,.78);
+  padding:7px 11px;border-radius:20px;border:1px solid rgba(255,255,255,.13);
+  background:rgba(255,255,255,.06);letter-spacing:.04em;margin-left:2px;
+}
+#cmdBtn:hover{color:var(--warm);border-color:var(--edge-tint);background:rgba(255,255,255,.12)}
+
+#vizModes{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border-radius:14px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);margin-top:5px;
+}
+#vizModes button{padding:5px 4px;font-size:11px;border-radius:10px;color:var(--muted)}
+#vizModes button[aria-pressed=true]{background:rgba(255,255,255,.12);color:var(--warm)}
+
+.drift-scenes-toggle{margin-right:4px}
+#autoDriftScenes{
+  appearance:none;background:#fff2;flex:none;width:30px;height:17px;border-radius:14px;padding:2.5px;cursor:pointer;
+}
+#autoDriftScenes:before{content:"";display:block;background:#fff;width:12px;height:12px;border-radius:50%;transition:transform .22s var(--ease)}
+#autoDriftScenes:checked{background:var(--warm)}
+#autoDriftScenes:checked:before{background:#241e21;transform:translateX(13px)}
+
+/* Full-Viewport Guided Breathwork Companion */
+body.breathing #quiet,
+body.breathing #quoteWhisper{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#breathStage{
+  position:fixed;inset:0;z-index:30;display:grid;place-items:center;align-content:center;gap:34px;
+  background:radial-gradient(circle,rgba(8,12,24,.58),rgba(3,5,14,.84));
+  backdrop-filter:blur(12px);
+  animation:enter .55s var(--ease);
+}
+.breath-ring-wrap{
+  position:relative;width:230px;height:230px;display:grid;place-items:center;
+}
+#breathOrb{
+  position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,220,185,.28),rgba(130,190,255,.12) 55%,transparent 74%);
+  border:1.5px solid var(--edge-tint);
+  box-shadow:0 0 60px var(--glow),inset 0 0 40px rgba(255,230,200,.14);
+  transform:scale(0.9);
+  transition:transform 4s cubic-bezier(.37,0,.2,1);
+}
+.breath-core{position:relative;z-index:2;display:grid;justify-items:center;gap:4px;text-shadow:0 2px 18px rgba(0,0,0,.9)}
+#breathPhase{font:var(--title);font-size:38px;color:var(--ink)}
+#breathCount{font:300 44px/1 Geist,sans-serif;font-variant-numeric:tabular-nums;color:var(--warm)}
+#breathLabel{font:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+
+.breath-picker{margin-top:16px}
+.breath-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.breath-buttons button{
+  padding:8px 6px;font-size:11.5px;border-radius:12px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);color:var(--ink);
+}
+.breath-buttons button:hover{border-color:var(--edge-tint);color:var(--warm);background:rgba(255,255,255,.11)}
+
+/* 7-Day Focus Sparkline */
+#focusSpark{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:58px;
+  padding:8px 10px 6px;border-radius:14px;margin-bottom:8px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+}
+.spark-col{display:grid;grid-template-rows:1fr auto;align-items:end;justify-items:center;gap:4px;height:100%}
+.spark-track{width:100%;height:100%;display:flex;align-items:end;justify-content:center}
+.spark-track i{
+  display:block;width:68%;max-width:16px;border-radius:4px;
+  background:rgba(255,255,255,.12);transition:height .4s var(--ease);
+}
+.spark-track i[data-active=true]{background:var(--warm);box-shadow:0 0 10px -2px var(--glow)}
+.spark-col span{font:var(--mono);font-size:9px;color:var(--muted)}
+
+/* Drag-and-Drop Local Audio Overlay */
+#dropOverlay{
+  position:fixed;inset:0;z-index:40;display:grid;place-items:center;
+  background:rgba(6,9,18,.68);backdrop-filter:blur(16px);pointer-events:none;
+}
+.drop-card{
+  padding:36px 46px;border-radius:28px;text-align:center;display:grid;gap:8px;
+  border:1.5px dashed var(--warm);
+  background:linear-gradient(155deg,var(--glass-tint),var(--glass-deep));
+  box-shadow:0 24px 90px rgba(0,0,0,.6);
+}
+.drop-title{font:var(--title);font-size:38px;color:var(--warm)}
+.drop-sub{font:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em}
+
+/* Atmosphere Command Palette (Ctrl+K) */
+#commandPalette{width:min(580px,94vw);padding:0;overflow:hidden}
+.palette-head{
+  display:flex;align-items:center;gap:8px;padding:14px 16px;
+  border-bottom:1px solid rgba(255,255,255,.10);
+}
+.palette-head input{
+  border:none!important;background:none!important;padding:6px 4px!important;font-size:15px;
+}
+#paletteResults{
+  max-height:min(380px,56dvh);overflow:auto;padding:8px;display:grid;gap:2px;
+  scrollbar-width:thin;
+}
+.palette-item{
+  width:100%;justify-content:space-between;text-align:left;padding:10px 12px;border-radius:12px;gap:12px;
+}
+.palette-item>div{display:grid;gap:1px;min-width:0;text-align:left}
+.palette-item span{font-size:13.5px;font-weight:480;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.palette-item small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.palette-item i{
+  font:normal 450 9.5px/1 Mono,monospace;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--muted);padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.06);flex:none;
+}
+.palette-item[aria-selected=true]{background:rgba(255,208,175,.12)}
+.palette-item[aria-selected=true] span{color:var(--warm)}
+.palette-foot{
+  display:flex;justify-content:center;gap:18px;padding:9px 14px;
+  border-top:1px solid rgba(255,255,255,.08);font:var(--mono);font-size:10px;color:var(--muted);
+}
+
+/* Command palette button visible on narrow screens too */
+@media(max-width:640px){
+  #cmdBtn span{display:inline!important}
+  #cmdBtn{padding:7px 9px}
+  .breath-buttons{grid-template-columns:1fr}
+  .drift-scenes-toggle{display:none}
+}
+
 /* Header with whisper-light glass pill bar for consistent bright/dark legibility */
 header{
+  position:relative;z-index:10;
   padding:clamp(18px,3.6vh,44px) 4vw 0;
   justify-content:space-between;
   color:#fffaf4;
@@ -104,7 +228,7 @@ body.focus-running #focus{
 #still[aria-pressed=true]{color:var(--warm);background:rgba(255,255,255,.08)}
 
 /* Main Stage & Stillness */
-main{position:relative;display:grid;place-items:center;text-align:center;padding:20px 0;min-width:0}
+main{position:relative;z-index:1;display:grid;place-items:center;text-align:center;padding:20px 0;min-width:0}
 
 #quiet{
   position:relative;display:grid;justify-items:center;gap:16px;
@@ -305,7 +429,7 @@ body.still #quoteWhisper{opacity:.9}
 #similarAuto:checked:before{background:#241e21;transform:translateX(13px)}
 
 /* Footer, Analog Dial & Player Capsule */
-footer{position:relative;flex-direction:column;padding-bottom:max(2.4dvh,env(safe-area-inset-bottom))}
+footer{position:relative;z-index:12;flex-direction:column;padding-bottom:max(2.4dvh,env(safe-area-inset-bottom))}
 #status{position:absolute;bottom:calc(100% + 14px);font:var(--mono);text-shadow:0 1px 6px #000;letter-spacing:.04em}
 
 #dial{
@@ -414,7 +538,7 @@ body[data-state=playing] #capsule #play{
 
 /* Matched frosted-glass mixer drawer with stable width & spring reveal */
 #levels{
-  position:absolute;bottom:calc(100% + 12px);left:50%;
+  position:absolute;bottom:calc(100% + 12px);left:50%;z-index:16;
   width:min(392px,92vw);padding:15px 16px 14px;
   border-radius:26px;border:1px solid var(--edge-tint);
   background:radial-gradient(circle 220px at var(--mx,50%) var(--my,0%),rgba(255,244,230,.12),transparent 65%),linear-gradient(155deg,var(--glass-tint),var(--glass-deep));

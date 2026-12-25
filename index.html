@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#11141c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://api.audius.co" crossorigin>
   <title>Elsewhere · Radio</title>
   <link rel="stylesheet" href="style.css">
@@ -20,6 +22,7 @@
       <button id="explore" data-icon="radio"><span>Stations</span><kbd aria-hidden="true">/</kbd></button>
       <button id="still" data-icon="moon" aria-pressed="false"><span>Stillness</span><kbd aria-hidden="true">S</kbd></button>
       <button id="focus" data-icon="clock"><span>Focus</span><kbd aria-hidden="true">F</kbd></button>
+      <button id="cmdBtn" type="button" aria-label="Command palette" title="Command palette (Ctrl+K)"><span>⌘K</span></button>
     </nav>
   </header>
 
@@ -43,6 +46,26 @@
       </div>
       <div id="ambienceMeta"></div>
     </section>
+
+    <div id="breathStage" role="region" aria-label="Guided breathing" hidden>
+      <div class="breath-ring-wrap">
+        <div id="breathOrb"></div>
+        <div class="breath-core">
+          <div id="breathPhase">Inhale</div>
+          <div id="breathCount">4</div>
+          <div id="breathLabel">Box · 4-4-4-4</div>
+        </div>
+      </div>
+      <button type="button" id="breathStop" class="pill-action">End breathing</button>
+    </div>
+
+    <div id="dropOverlay" aria-hidden="true" hidden>
+      <div class="drop-card">
+        <div class="drop-title">Drop audio files</div>
+        <div class="drop-sub">MP3 · WAV · FLAC · M4A · OGG — plays locally with zero upload</div>
+      </div>
+    </div>
+    <input id="localFileInput" type="file" accept="audio/*" multiple hidden>
 
     <div id="stamp" role="status" aria-live="polite" hidden>
       <div class="stamp-kicker">Session Complete</div>
@@ -143,6 +166,13 @@
           <button type="button" data-weather="fog" aria-pressed="false">Fog</button>
           <button type="button" data-weather="snow" aria-pressed="false">Snow</button>
         </div>
+        <div class="section-rule"><span>Visualizer</span></div>
+        <div id="vizModes" role="group" aria-label="Visualizer mode">
+          <button type="button" data-viz="horizon" aria-pressed="true">Horizon</button>
+          <button type="button" data-viz="orbital" aria-pressed="false">Orbital</button>
+          <button type="button" data-viz="aurora" aria-pressed="false">Aurora</button>
+          <button type="button" data-viz="off" aria-pressed="false">Off</button>
+        </div>
         <div class="section-rule"><span>Sleep timer</span><span id="sleepRead"></span></div>
         <div class="mixer-bottom">
           <div id="sleepModes" role="group" aria-label="Sleep timer">
@@ -188,6 +218,7 @@
     <div class="heading">
       <h2 id="galleryTitle">Illustrations</h2>
       <div class="heading-tools">
+        <label class="autoskip-toggle drift-scenes-toggle" for="autoDriftScenes" title="Cycle active 4K scenes every 5 minutes">Auto-drift<input type="checkbox" id="autoDriftScenes"></label>
         <button type="button" id="startCompare" class="pill-action">Compare</button>
         <button type="button" id="copyPicks" class="pill-action">Copy picks</button>
         <button data-close data-icon="close" aria-label="Close"></button>
@@ -214,6 +245,7 @@
     <div class="heading">
       <h2 id="directoryTitle">Stations</h2>
       <div class="heading-tools">
+        <button type="button" id="localBtn" class="pill-action" title="Import local MP3, WAV, FLAC, or M4A files">+ Local</button>
         <button type="button" id="driftBtn" class="pill-action" title="Jump to a city currently in night or golden hour">Drift</button>
         <div class="view-switch" role="group" aria-label="Directory view">
           <button type="button" id="viewList" aria-pressed="true">List</button>
@@ -302,8 +334,17 @@
     <label>Automatic 5-minute break<input type="checkbox" id="autoBreak"></label>
     <label>Completion chime<input type="checkbox" id="chimeEnabled"></label>
     <div class="actions"><button id="begin">Start focus</button><button id="reset">Reset</button></div>
+    <div class="breath-picker">
+      <div class="section-rule"><span>Guided breathing</span></div>
+      <div class="breath-buttons">
+        <button type="button" data-bpattern="box">Box 4-4-4-4</button>
+        <button type="button" data-bpattern="calm">Calm 4-7-8</button>
+        <button type="button" data-bpattern="coherent">Coherent 5-5</button>
+      </div>
+    </div>
     <div id="historyWrap" hidden>
-      <div class="section-rule"><span>Recent sessions</span><span id="historyTotal"></span><button type="button" id="clearHistory">Clear</button></div>
+      <div class="section-rule"><span>Last 7 days</span><span id="historyTotal"></span><button type="button" id="clearHistory">Clear</button></div>
+      <div id="focusSpark" aria-label="7-day focus minutes"></div>
       <div id="focusHistory"></div>
     </div>
   </dialog>
@@ -339,6 +380,15 @@
     <div id="customQuoteList"></div>
   </dialog>
 
+  <dialog id="commandPalette" aria-label="Command palette">
+    <div class="palette-head">
+      <input id="paletteInput" type="search" autocomplete="off" placeholder="Jump to a scene, escape, weather, visualizer, action or station…">
+      <button data-close data-icon="close" aria-label="Close"></button>
+    </div>
+    <div id="paletteResults"></div>
+    <div class="palette-foot"><span>↑↓ Navigate</span><span>↵ Run</span><span>Esc Close</span></div>
+  </dialog>
+
   <script src="data.js"></script>
   <script src="solar.js"></script>
   <script src="spotify.js"></script>
@@ -346,6 +396,7 @@
   <script src="quotes.js"></script>
   <script src="focus.js"></script>
   <script src="atlas.js"></script>
+  <script src="palette.js"></script>
   <script src="app.js"></script>
   <script src="assets/soundscape.js"></script>
   <script src="assets/illustrations.js"></script>
