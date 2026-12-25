@@ -1,0 +1,8 @@
+node_modules/
+*.dat
+/music-*.wav
+/*.jpg
+.*-transfer
+.env*
+*.log
+Thumbs.db
