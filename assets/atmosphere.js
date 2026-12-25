@@ -82,3 +82,19 @@ painters.ramen=(g,t)=>{
  }
  g.globalCompositeOperation='source-over'
 }
+
+painters.train=(g,t)=>{
+ g.save();windowMask(g,'train')
+ for(let i=0;i<16;i++){
+  const x=1520-(t*112+i*98)%1520
+  halo(g,x,548+15*Math.cos(i),8,'#ffda94',.48)
+ }
+ g.fillStyle='#030b1bd9'
+ const post=(t*410)%1860-55
+ g.fillRect(post,228,19,380)
+ g.fillRect(post-28,301,75,6)
+ g.fillRect(195,577,1240,9)
+ for(let i=0;i<7;i++)g.fillRect((i*235+t*635)%1645,563,6,40)
+ g.restore()
+ halo(g,1720-(t*390)%3600,377,330,'#ffe3aa',.11)
+}
