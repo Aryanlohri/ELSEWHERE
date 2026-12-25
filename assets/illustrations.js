@@ -526,8 +526,100 @@ function startLoaderCurtain() {
   document.body.classList.add('loading')
   const fill = $('loaderFill')
   const label = $('loaderLabel')
+  const freqEl = $('loaderFreq')
+  const clockEl = $('loaderClock')
+  if (clockEl) {
+    clockEl.textContent = new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})
+  }
+
   const phrases = ['Tuning the night…', 'Warming the glass…', 'Arriving elsewhere']
   let arrived = false
+  let freqRaf = 0
+  let canvasRaf = 0
+  let stopped = false
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // Animate the bottom-right FM frequency readout smoothly (88.0 -> 97.4 MHz).
+  const targetFreq = 97.4
+  const startMs = performance.now()
+  const animateFreq = ms => {
+    if (stopped) return
+    const p = Math.min(1, (ms - startMs) / 1850)
+    const eased = 1 - Math.pow(1 - p, 3)
+    if (freqEl) freqEl.textContent = (88 + (targetFreq - 88) * eased).toFixed(1)
+    if (p < 1) freqRaf = requestAnimationFrame(animateFreq)
+  }
+  if (!reduced) freqRaf = requestAnimationFrame(animateFreq)
+  else if (freqEl) freqEl.textContent = targetFreq.toFixed(1)
+
+  // Live starlight + drifting mist motes + whisper-thin harmonic horizon canvas inside loader.
+  const lc = $('loaderCanvas')
+  if (lc && !reduced) {
+    const g = lc.getContext('2d')
+    const stars = Array.from({length:75}, () => ({
+      x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.4,
+      p: Math.random() * Math.PI * 2, s: 0.6 + Math.random() * 1.4
+    }))
+    const streaks = Array.from({length:24}, () => ({
+      x: Math.random(), y: Math.random(), len: 14 + Math.random() * 34, v: 0.16 + Math.random() * 0.24
+    }))
+    const drawLoader = ms => {
+      if (stopped) return
+      const d = Math.min(1.5, devicePixelRatio || 1)
+      const w = Math.round(innerWidth * d), h = Math.round(innerHeight * d)
+      if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h }
+      g.clearRect(0, 0, w, h)
+      const t = ms / 1000
+
+      // Twinkling stars
+      for (const st of stars) {
+        const a = 0.16 + 0.55 * (0.5 + 0.5 * Math.sin(t * st.s + st.p))
+        g.fillStyle = `rgba(255,244,230,${a.toFixed(3)})`
+        g.beginPath()
+        g.arc(st.x * w, st.y * h, st.r * d, 0, Math.PI * 2)
+        g.fill()
+      }
+
+      // Soft angled silver rain threads
+      g.lineWidth = 0.8 * d
+      for (const r of streaks) {
+        const y = ((r.y + t * r.v) % 1.15 - 0.08) * h
+        const x = r.x * w + y * 0.08
+        const grad = g.createLinearGradient(x, y - r.len * d, x, y)
+        grad.addColorStop(0, 'rgba(195,218,255,0)')
+        grad.addColorStop(1, 'rgba(195,218,255,0.22)')
+        g.strokeStyle = grad
+        g.beginPath()
+        g.moveTo(x - r.len * 0.08 * d, y - r.len * d)
+        g.lineTo(x, y)
+        g.stroke()
+      }
+
+      // Delicate harmonic soundwave horizon beneath center
+      const baseY = h * 0.78
+      for (let layer = 0; layer < 2; layer++) {
+        g.beginPath()
+        const steps = 64
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps
+          const env = Math.sin(u * Math.PI)
+          const wave = Math.sin(u * (8 + layer * 4) + t * (1.2 + layer * 0.45)) * 12 +
+                       Math.cos(u * 15 - t * 0.9) * 6
+          const x = u * w
+          const y = baseY + wave * d * env * (layer === 0 ? 1 : 0.65)
+          if (i === 0) g.moveTo(x, y)
+          else g.lineTo(x, y)
+        }
+        g.strokeStyle = layer === 0 ? 'rgba(255,208,175,0.26)' : 'rgba(164,200,255,0.16)'
+        g.lineWidth = (layer === 0 ? 1.3 : 0.9) * d
+        g.stroke()
+      }
+
+      canvasRaf = requestAnimationFrame(drawLoader)
+    }
+    canvasRaf = requestAnimationFrame(drawLoader)
+  }
+
   const setProgress = (pct, msg) => {
     if (fill) fill.style.width = pct + '%'
     if (label && msg) {
@@ -535,15 +627,14 @@ function startLoaderCurtain() {
       setTimeout(() => { label.textContent = msg; label.style.opacity = '1' }, 180)
     }
   }
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const minWait = new Promise(r => setTimeout(r, reduced ? 120 : 1450))
-  const hardCap = new Promise(r => setTimeout(r, reduced ? 400 : 3400))
+  const minWait = new Promise(r => setTimeout(r, reduced ? 120 : 1950))
+  const hardCap = new Promise(r => setTimeout(r, reduced ? 450 : 3800))
   const fontsReady = document.fonts?.ready?.catch(() => {}) || Promise.resolve()
 
-  setTimeout(() => { if (!arrived) setProgress(44, phrases[1]) }, reduced ? 40 : 480)
+  setTimeout(() => { if (!arrived) setProgress(44, phrases[1]) }, reduced ? 40 : 620)
   Promise.all([fontsReady, firstArtReady]).then(() => {
     arrived = true
-    setProgress(88, phrases[2])
+    setProgress(90, phrases[2])
   })
   Promise.race([
     Promise.all([minWait, fontsReady, firstArtReady]),
@@ -554,8 +645,14 @@ function startLoaderCurtain() {
       document.body.classList.remove('loading')
       document.body.classList.add('ready')
       loader.classList.add('exit')
-      setTimeout(() => { loader.hidden = true; loader.remove() }, reduced ? 200 : 950)
-    }, reduced ? 40 : 220)
+      setTimeout(() => {
+        stopped = true
+        cancelAnimationFrame(freqRaf)
+        cancelAnimationFrame(canvasRaf)
+        loader.hidden = true
+        loader.remove()
+      }, reduced ? 200 : 1150)
+    }, reduced ? 40 : 260)
   })
 }
 startLoaderCurtain()

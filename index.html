@@ -13,16 +13,39 @@
 </head>
 <body>
   <div id="loader" role="status" aria-live="polite" aria-label="Loading Elsewhere">
+    <canvas id="loaderCanvas" aria-hidden="true"></canvas>
     <div class="loader-ambient" aria-hidden="true"></div>
+    <div class="loader-vignette" aria-hidden="true"></div>
     <div class="loader-grain" aria-hidden="true"></div>
+    <div class="loader-corner tl" aria-hidden="true">ELSEWHERE · FM</div>
+    <div class="loader-corner tr" aria-hidden="true"><i class="ld-dot"></i><span id="loaderClock"></span></div>
+    <div class="loader-corner bl" aria-hidden="true">4K · AMBIENT RADIO</div>
+    <div class="loader-corner br" aria-hidden="true"><span id="loaderFreq">88.0</span> MHz</div>
     <div class="loader-core">
       <div class="loader-dial" aria-hidden="true">
-        <svg viewBox="0 0 180 180">
-          <circle class="ld-outer" cx="90" cy="90" r="82"/>
-          <circle class="ld-ticks" cx="90" cy="90" r="71"/>
-          <circle class="ld-mid" cx="90" cy="90" r="56"/>
-          <circle class="ld-sweep" cx="90" cy="90" r="82"/>
-          <circle class="ld-beacon" cx="90" cy="8" r="2.6"/>
+        <span class="loader-whisker left"></span>
+        <span class="loader-whisker right"></span>
+        <span class="loader-eclipse"></span>
+        <svg viewBox="0 0 220 220">
+          <defs>
+            <linearGradient id="ldGradWarm" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff4e6"/>
+              <stop offset="55%" stop-color="#ffd0af"/>
+              <stop offset="100%" stop-color="#ffd0af" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="ldGradCool" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#b8d4ff" stop-opacity=".8"/>
+              <stop offset="100%" stop-color="#7aa2ff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <circle class="ld-outer" cx="110" cy="110" r="102"/>
+          <circle class="ld-ticks" cx="110" cy="110" r="92"/>
+          <circle class="ld-dotted" cx="110" cy="110" r="76"/>
+          <circle class="ld-mid" cx="110" cy="110" r="64"/>
+          <circle class="ld-sweep-warm" cx="110" cy="110" r="102"/>
+          <circle class="ld-sweep-cool" cx="110" cy="110" r="76"/>
+          <circle class="ld-beacon" cx="110" cy="8" r="2.6"/>
+          <circle class="ld-beacon-cool" cx="110" cy="186" r="1.8"/>
         </svg>
         <div class="loader-wordmark">Elsewhere</div>
       </div>

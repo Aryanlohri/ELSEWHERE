@@ -18,6 +18,7 @@ function buildPaletteCommands() {
     {group:'Actions', label:'Open Spotify Dock', sub:'Play your Spotify playlist link', run:() => { setDirectoryView('spotify'); $('directory').showModal() }},
     {group:'Actions', label:'Import Local Audio Files', sub:'Drop MP3/WAV/FLAC/M4A directly', run:() => $('localFileInput')?.click()},
     {group:'Actions', label:'Toggle Auto-Drift Scenes', sub:'Cycle 4K scenes every 5 minutes', run:() => setAutoDriftScenes(!read('autoDriftScenes', false))},
+    {group:'Actions', label:'Replay Opening Intro', sub:'Watch the astrolabe loading curtain again', run:() => location.reload()},
     {group:'Actions', label:'Sleep Timer · 15 min', sub:'Smooth 20s fade-out', run:() => setSleepTimer(15)},
     {group:'Actions', label:'Sleep Timer · 30 min', sub:'Smooth 20s fade-out', run:() => setSleepTimer(30)},
     {group:'Actions', label:'Sleep Timer · 60 min', sub:'Smooth 20s fade-out', run:() => setSleepTimer(60)},
