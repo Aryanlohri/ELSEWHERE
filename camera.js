@@ -42,7 +42,7 @@ async function connect(f,remaining=1){
  const cinema=document.body.classList.contains('cinema')
  removeFeed()
  activeFeed=f;prefs.lastCamera=f.id;persist()
- if(filePage){returnToRoom('Use Play Drift FM.cmd for video');return}
+ if(filePage){returnToRoom('Use Play Elsewhere.cmd for video');return}
  const run=serial
  $('mode').innerHTML=icon('camera')
  $('mode').title='Switch to city photo'
