@@ -86,6 +86,17 @@ level.value = read('volume', read('roomSettings', {}).volume ?? 65)
 let muted = false, active, retiring, timeout, transition
 let skipStreak = 0, autoSkipTimer = 0
 let autoSkipEnabled = read('autoSkip', true)
+let similarRadioEnabled = read('similarRadio', true)
+let similarInflight = false
+const playedTrackIds = new Set()
+const playedArtistIds = new Set()
+let likedTracks = read('likedTracks', [])
+if (!Array.isArray(likedTracks)) likedTracks = []
+let followedArtists = read('followedArtists', [])
+if (!Array.isArray(followedArtists)) followedArtists = []
+let recentTracks = read('recentTracks', [])
+if (!Array.isArray(recentTracks)) recentTracks = []
+let quoteMoodBridge = null
 let sleepEnd = 0, sleepInterval = 0
 const SLEEP_FADE_MS = 20000
 
@@ -93,13 +104,16 @@ const SLEEP_FADE_MS = 20000
 function syncMediaSession() {
   if (!('mediaSession' in navigator) || !current) return
   try {
-    const art = typeof visibleArt !== 'undefined' && visibleArt && !visibleArt.procedural
-      ? [{src: location.origin + '/assets/' + visibleArt.id + '.' + (visibleArt.ext || 'webp'), sizes:'3840x2160', type:'image/' + (visibleArt.ext === 'png' ? 'png' : 'webp')}]
-      : []
+    let art = []
+    if (current.isTrack && current.artMed) {
+      art = [{src: current.artMed, sizes:'480x480', type:'image/jpeg'}]
+    } else if (typeof visibleArt !== 'undefined' && visibleArt && !visibleArt.procedural) {
+      art = [{src: location.origin + '/assets/' + visibleArt.id + '.' + (visibleArt.ext || 'webp'), sizes:'3840x2160', type:'image/' + (visibleArt.ext === 'png' ? 'png' : 'webp')}]
+    }
     navigator.mediaSession.metadata = new MediaMetadata({
       title: current.name,
-      artist: [current.city, current.country].filter(Boolean).join(', ') || 'World Radio',
-      album: 'Elsewhere' + (typeof visibleArt !== 'undefined' && visibleArt ? ' · ' + visibleArt.title : ''),
+      artist: current.isTrack ? (current.artist || 'Audius') : ([current.city, current.country].filter(Boolean).join(', ') || 'World Radio'),
+      album: current.isTrack ? (current.album || 'Audius · Elsewhere') : ('Elsewhere' + (typeof visibleArt !== 'undefined' && visibleArt ? ' · ' + visibleArt.title : '')),
       artwork: art
     })
     navigator.mediaSession.playbackState = active ? 'playing' : 'paused'
@@ -246,28 +260,87 @@ function showStation() {
   $('station').title = current.name + ' · Browse stations'
   $('station').ariaLabel = $('station').title
   const clock = !current.isTrack && typeof stationLocalTime === 'function' ? stationLocalTime(current.x) : ''
-  $('location').textContent = current.isTrack
+  const locEl = $('location')
+  locEl.textContent = current.isTrack
     ? [current.artist || current.country, current.album].filter(Boolean).join('  ·  ')
     : [current.city, current.country, clock].filter(Boolean).join('  ·  ')
+  locEl.classList.toggle('artist-link', !!(current.isTrack && current.artistId))
+  locEl.title = current.isTrack && current.artistId ? 'View artist & related radio' : ''
+  locEl.onclick = current.isTrack && current.artistId ? () => {
+    volumePanel(false)
+    setDirectoryView('archive')
+    if (!$('directory').open) $('directory').showModal()
+    openArtistProfile({id: current.artistId, name: current.artist, handle: current.handle, artSmall: current.artSmall})
+  } : null
+
+  const artEl = $('tunedArt')
+  if (artEl) {
+    if (current.isTrack && current.artSmall) {
+      artEl.onerror = () => { artEl.hidden = true; artEl.removeAttribute('src') }
+      artEl.src = current.artSmall
+      artEl.hidden = false
+    } else {
+      artEl.hidden = true
+      artEl.removeAttribute('src')
+    }
+  }
+  updateUpNextUI()
+
   if ($('trackSeekWrap')) $('trackSeekWrap').hidden = !current.isTrack
   if ($('capsuleProgress')) {
     $('capsuleProgress').hidden = !current.isTrack
     if (!current.isTrack && $('capsuleProgressFill')) $('capsuleProgressFill').style.width = '0%'
   }
-  const saved = favorites.has(current.url)
+  const saved = current.isTrack
+    ? likedTracks.some(t => t.id === current.id)
+    : favorites.has(current.url)
   $('like').ariaPressed = String(saved)
-  $('like').title = $('like').ariaLabel = saved ? 'Remove saved station' : 'Save station'
+  $('like').title = $('like').ariaLabel = saved ? 'Remove saved' : (current.isTrack ? 'Like track' : 'Save station')
   document.title = current.name + ' · Elsewhere'
   applySkyGrade()
   syncMediaSession()
   if (typeof updateAmbienceMeta === 'function') updateAmbienceMeta()
 }
+function toggleLikeTrack(track) {
+  if (!track?.isTrack) return false
+  const exists = likedTracks.some(t => t.id === track.id)
+  if (exists) likedTracks = likedTracks.filter(t => t.id !== track.id)
+  else likedTracks = [track, ...likedTracks].slice(0, 120)
+  save('likedTracks', likedTracks)
+  return !exists
+}
+function recordRecentTrack(track) {
+  if (!track?.isTrack || !track.id) return
+  recentTracks = [track, ...recentTracks.filter(t => t.id !== track.id)].slice(0, 20)
+  save('recentTracks', recentTracks)
+}
+function updateUpNextUI() {
+  const el = $('upNextLine')
+  if (!el) return
+  if (!current?.isTrack || queue.length <= 1) {
+    el.hidden = true
+    return
+  }
+  const idx = queue.indexOf(current)
+  const next = queue[(Math.max(0, idx) + 1) % queue.length]
+  if (!next || next === current) { el.hidden = true; return }
+  el.textContent = 'Up next · ' + (next.artist ? next.artist + ' — ' : '') + next.name
+  el.hidden = false
+}
 $('like').onclick = () => {
-  if (favorites.has(current.url)) favorites.delete(current.url)
-  else favorites.add(current.url)
-  save('drift', [...favorites])
+  if (current?.isTrack) {
+    const added = toggleLikeTrack(current)
+    announce(added ? 'Liked · ' + current.name : 'Removed from liked tracks')
+  } else {
+    if (favorites.has(current.url)) favorites.delete(current.url)
+    else favorites.add(current.url)
+    save('drift', [...favorites])
+  }
   showStation()
-  if ($('directory').open) filter()
+  if ($('directory').open) {
+    if (directoryView === 'archive') renderAudiusPanel()
+    else filter()
+  }
 }
 function playingState(state) {
   document.body.dataset.state = state
@@ -352,8 +425,9 @@ function start(fromAutoSkip = false) {
   retiring = active
   const player = active = new Audio()
   player.preload = 'auto'
-  // Only enable CORS on Archive tracks (CORS: *) so radio streams never fail CORS.
+  // Enable CORS on Audius tracks (CORS: *) for real Web Audio FFT & smooth crossfades.
   if (current?.isTrack) player.crossOrigin = 'anonymous'
+  const srcUrl = current.url
   const prior = retiring?.volume || 0
   const outgoing = performance.now()
   let incoming
@@ -361,7 +435,7 @@ function start(fromAutoSkip = false) {
     const now = performance.now()
     if (active !== player) return
     if (retiring) {
-      const t = Math.min(1, (now - outgoing) / 950)
+      const t = Math.min(1, (now - outgoing) / 1150)
       retiring.volume = prior * (1 - t)
       if (t >= 1) { dispose(retiring); retiring = null }
     }
@@ -378,12 +452,16 @@ function start(fromAutoSkip = false) {
     incoming ??= performance.now()
     playingState('playing')
     if (current?.isTrack) {
+      if (current.id) playedTrackIds.add(current.id)
+      if (current.artistId) playedArtistIds.add(current.artistId)
+      recordRecentTrack(current)
       attachFFT(player)
-      // Preload next track in background for instant transitions!
       if (typeof preloadNextTrack === 'function' && queue.length > 1) {
         const idx = queue.indexOf(current)
         preloadNextTrack(queue[(Math.max(0, idx) + 1) % queue.length])
       }
+      updateUpNextUI()
+      queueSimilarIfNeeded()
     } else {
       detachFFT()
     }
@@ -393,20 +471,24 @@ function start(fromAutoSkip = false) {
     stop('error')
     if (autoSkipEnabled && queue.length > 1 && skipStreak < 4) {
       skipStreak++
-      announce('Station unavailable · Skipping…')
+      announce('Unavailable · Skipping…')
       autoSkipTimer = setTimeout(() => {
         const idx = queue.indexOf(current)
         const next = queue[(Math.max(0, idx) + 1) % queue.length]
         tune(next, true)
-      }, 1200)
+      }, 950)
     }
   }
   const ended = () => {
     if (active !== player) return
     if (current?.isTrack && queue.length > 1) {
+      const prevArtist = current.artist
       const idx = queue.indexOf(current)
       const next = queue[(Math.max(0, idx) + 1) % queue.length]
       tune(next)
+      if (next.artist && prevArtist && next.artist !== prevArtist) {
+        announce('Next artist · ' + next.artist)
+      }
     } else if (current?.isTrack) {
       stop('paused')
     } else {
@@ -429,10 +511,59 @@ function start(fromAutoSkip = false) {
   player.onerror = failed
   player.onended = ended
   playingState('connecting')
-  timeout = setTimeout(failed, current?.isTrack ? 24000 : 16000)
-  player.src = current.url
+  timeout = setTimeout(failed, current?.isTrack ? 12000 : 16000)
+  player.src = srcUrl
   player.play().catch(failed)
   transition = setInterval(fade, 32)
+}
+
+// Continuous Artist Radio powered by Audius /v1/users/{id}/related!
+async function queueSimilarIfNeeded(forcePlay = false) {
+  if (!current?.isTrack || typeof fetchRelatedRadioTracks !== 'function') return
+  if (!forcePlay && !similarRadioEnabled) return
+  if (similarInflight) return
+  const idx = queue.indexOf(current)
+  const remaining = idx >= 0 ? (queue.length - 1 - idx) : 0
+  if (!forcePlay && remaining > 2) return
+  similarInflight = true
+  try {
+    const more = await fetchRelatedRadioTracks(current, playedTrackIds, playedArtistIds)
+    if (!more.length) {
+      if (forcePlay) announce('No related tracks found right now')
+      return
+    }
+    const existing = new Set(queue.map(t => t.url))
+    const fresh = more.filter(t => !existing.has(t.url))
+    if (!fresh.length) return
+    if (forcePlay) {
+      queue = fresh
+      tune(fresh[0])
+      announce('Artist radio · ' + fresh[0].artist)
+    } else {
+      queue = [...queue, ...fresh]
+      if (queue.length > 48) queue = queue.slice(queue.length - 48)
+      updateUpNextUI()
+    }
+  } catch {
+    if (forcePlay) announce('Unable to reach Audius radio')
+  } finally {
+    similarInflight = false
+  }
+}
+
+if ($('similarAuto')) {
+  $('similarAuto').checked = similarRadioEnabled
+  $('similarAuto').onchange = () => {
+    similarRadioEnabled = $('similarAuto').checked
+    save('similarRadio', similarRadioEnabled)
+    if (similarRadioEnabled) queueSimilarIfNeeded()
+  }
+}
+if ($('moreLikeThis')) {
+  $('moreLikeThis').onclick = () => {
+    announce('Finding similar artists…')
+    queueSimilarIfNeeded(true)
+  }
 }
 function tune(station, fromAutoSkip = false) {
   const previous = current
@@ -608,140 +739,275 @@ $('viewAtlas').onclick = () => setDirectoryView('atlas')
 if ($('viewArchive')) $('viewArchive').onclick = () => setDirectoryView('archive')
 if ($('viewSpotify')) $('viewSpotify').onclick = () => setDirectoryView('spotify')
 
-// Internet Archive (archive.org) open music browser & native MP3 playlist player.
+// ---------------------------------------------------------------------------
+// Audius fast music discovery, Saved Library, Recent & Artist Profile Peek.
+// ---------------------------------------------------------------------------
 let archiveInitialized = false
+let audiusSubTab = 'discover'
+let lastDiscoverTracks = []
+let viewingArtist = null
+
+function renderAudiusTrackRow(track, sourceList, host) {
+  const row = document.createElement('div')
+  row.className = 'audius-row'
+  row.setAttribute('aria-current', String(current?.url === track.url))
+
+  const art = document.createElement('img')
+  art.className = 'audius-art'
+  art.alt = ''
+  art.loading = 'lazy'
+  if (track.artSmall) {
+    art.onerror = () => { art.classList.add('empty'); art.removeAttribute('src') }
+    art.src = track.artSmall
+  } else {
+    art.classList.add('empty')
+  }
+
+  const info = document.createElement('div')
+  info.className = 'audius-info'
+  const titleBtn = document.createElement('button')
+  titleBtn.type = 'button'
+  titleBtn.className = 'audius-title'
+  titleBtn.textContent = track.name
+  titleBtn.onclick = () => {
+    queue = sourceList.length ? sourceList : [track]
+    closeSpotifyDock()
+    $('directory').close()
+    tune(track)
+  }
+  const subRow = document.createElement('div')
+  subRow.className = 'audius-sub'
+  const artistBtn = document.createElement('button')
+  artistBtn.type = 'button'
+  artistBtn.className = 'audius-artist-btn'
+  artistBtn.textContent = track.artist
+  artistBtn.onclick = e => {
+    e.stopPropagation()
+    if (track.artistId) openArtistProfile({id: track.artistId, name: track.artist, handle: track.handle, artSmall: track.artSmall})
+  }
+  const meta = document.createElement('span')
+  meta.textContent = [track.genre, track.length ? formatDuration(track.length) : ''].filter(Boolean).join(' · ')
+  subRow.append(artistBtn, meta)
+  info.append(titleBtn, subRow)
+
+  const fav = document.createElement('button')
+  fav.type = 'button'
+  fav.className = 'row-like'
+  const liked = likedTracks.some(t => t.id === track.id)
+  fav.ariaPressed = String(liked)
+  fav.ariaLabel = liked ? 'Unlike track' : 'Like track'
+  fav.title = fav.ariaLabel
+  fav.innerHTML = icon('heart')
+  fav.onclick = e => {
+    e.stopPropagation()
+    const nowLiked = toggleLikeTrack(track)
+    fav.ariaPressed = String(nowLiked)
+    fav.ariaLabel = fav.title = nowLiked ? 'Unlike track' : 'Like track'
+    if (current?.id === track.id) showStation()
+    if (audiusSubTab === 'liked') renderAudiusPanel()
+  }
+
+  row.append(art, info, fav)
+  host.append(row)
+}
+
+function renderAudiusPanel() {
+  const host = $('archiveResults')
+  const artistView = $('artistView')
+  if (!host) return
+  if (artistView) artistView.hidden = true
+  host.hidden = false
+  const isDiscover = audiusSubTab === 'discover'
+  if ($('archiveForm')) $('archiveForm').hidden = !isDiscover
+  if ($('archivePresets')) $('archivePresets').hidden = !isDiscover
+  for (const tab of document.querySelectorAll('[data-atab]')) {
+    tab.ariaPressed = String(tab.dataset.atab === audiusSubTab)
+  }
+  host.replaceChildren()
+
+  if (audiusSubTab === 'discover') {
+    if (!lastDiscoverTracks.length) {
+      const empty = document.createElement('div')
+      empty.className = 'empty-msg'
+      empty.textContent = 'Pick a mood above or search any song/artist on Audius.'
+      host.append(empty)
+      return
+    }
+    lastDiscoverTracks.forEach(t => renderAudiusTrackRow(t, lastDiscoverTracks, host))
+  } else if (audiusSubTab === 'liked') {
+    if (!likedTracks.length) {
+      const empty = document.createElement('div')
+      empty.className = 'empty-msg'
+      empty.textContent = 'Tap the heart on any Audius song to save it here.'
+      host.append(empty)
+      return
+    }
+    likedTracks.forEach(t => renderAudiusTrackRow(t, likedTracks, host))
+  } else if (audiusSubTab === 'recent') {
+    if (!recentTracks.length) {
+      const empty = document.createElement('div')
+      empty.className = 'empty-msg'
+      empty.textContent = 'Tracks you play on Audius appear here automatically.'
+      host.append(empty)
+      return
+    }
+    recentTracks.forEach(t => renderAudiusTrackRow(t, recentTracks, host))
+  } else if (audiusSubTab === 'artists') {
+    if (!followedArtists.length) {
+      const empty = document.createElement('div')
+      empty.className = 'empty-msg'
+      empty.textContent = 'Click any artist name to peek their tracks and follow them.'
+      host.append(empty)
+      return
+    }
+    for (const artist of followedArtists) {
+      const row = document.createElement('div')
+      row.className = 'audius-row'
+      const img = document.createElement('img')
+      img.className = 'audius-art round'
+      img.alt = ''
+      if (artist.artSmall) {
+        img.onerror = () => { img.classList.add('empty'); img.removeAttribute('src') }
+        img.src = artist.artSmall
+      } else {
+        img.classList.add('empty')
+      }
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'audius-title artist-row-btn'
+      btn.textContent = artist.name
+      btn.onclick = () => openArtistProfile(artist)
+      const radioBtn = document.createElement('button')
+      radioBtn.type = 'button'
+      radioBtn.className = 'pill-action-xs'
+      radioBtn.textContent = 'Radio'
+      radioBtn.onclick = async e => {
+        e.stopPropagation()
+        const tracks = await fetchArtistTracks(artist.id, 10).catch(() => [])
+        if (!tracks.length) { announce('No tracks found'); return }
+        queue = tracks
+        closeSpotifyDock()
+        $('directory').close()
+        tune(tracks[0])
+        announce('Artist radio · ' + artist.name)
+      }
+      row.append(img, btn, radioBtn)
+      host.append(row)
+    }
+  }
+}
+
+async function openArtistProfile(artist) {
+  if (!artist?.id) return
+  viewingArtist = artist
+  if ($('archiveResults')) $('archiveResults').hidden = true
+  if ($('archiveForm')) $('archiveForm').hidden = true
+  if ($('archivePresets')) $('archivePresets').hidden = true
+  const view = $('artistView')
+  if (!view) return
+  view.hidden = false
+  $('artistTitle').textContent = artist.name || 'Artist'
+  $('artistHandle').textContent = artist.handle ? '@' + artist.handle : ''
+  const av = $('artistAvatar')
+  if (av) {
+    if (artist.artSmall) {
+      av.onerror = () => { av.hidden = true; av.removeAttribute('src') }
+      av.src = artist.artSmall
+      av.hidden = false
+    } else {
+      av.hidden = true
+      av.removeAttribute('src')
+    }
+  }
+  const syncFollow = () => {
+    const f = followedArtists.some(a => a.id === artist.id)
+    $('artistFollow').ariaPressed = String(f)
+    $('artistFollow').textContent = f ? 'Following' : 'Follow'
+  }
+  syncFollow()
+  $('artistFollow').onclick = () => {
+    const f = followedArtists.some(a => a.id === artist.id)
+    if (f) followedArtists = followedArtists.filter(a => a.id !== artist.id)
+    else followedArtists = [artist, ...followedArtists].slice(0, 60)
+    save('followedArtists', followedArtists)
+    syncFollow()
+  }
+
+  const tracksHost = $('artistTracks')
+  const relHost = $('artistRelated')
+  tracksHost.textContent = 'Loading tracks…'
+  relHost.replaceChildren()
+  try {
+    const [topTracks, related] = await Promise.all([
+      fetchArtistTracks(artist.id, 12),
+      fetchRelatedArtists(artist.id, 10)
+    ])
+    tracksHost.replaceChildren()
+    if (!topTracks.length) tracksHost.textContent = 'No tracks available.'
+    else topTracks.forEach(t => renderAudiusTrackRow(t, topTracks, tracksHost))
+    $('artistRadioBtn').onclick = async () => {
+      if (!topTracks.length) return
+      queue = topTracks
+      closeSpotifyDock()
+      $('directory').close()
+      tune(topTracks[0])
+      announce('Artist radio · ' + artist.name)
+    }
+    if (!related.length) {
+      const none = document.createElement('span')
+      none.className = 'muted-sm'
+      none.textContent = 'No related artists listed.'
+      relHost.append(none)
+    } else {
+      for (const r of related) {
+        const chip = document.createElement('button')
+        chip.type = 'button'
+        chip.textContent = r.name
+        chip.onclick = () => openArtistProfile(r)
+        relHost.append(chip)
+      }
+    }
+  } catch {
+    tracksHost.textContent = 'Could not load artist profile.'
+  }
+}
+
 async function runArchiveSearch(query) {
   const host = $('archiveResults')
-  if (!host || typeof searchArchive !== 'function') return
+  if (!host || typeof searchAudius !== 'function') return
   const q = String(query || '').trim()
   if (!q) return
+  audiusSubTab = 'discover'
+  renderAudiusPanel()
   if ($('archiveQuery')) $('archiveQuery').value = q
   host.replaceChildren()
   const loading = document.createElement('div')
   loading.className = 'empty-msg'
-  loading.textContent = 'Searching Internet Archive…'
+  loading.textContent = 'Searching Audius…'
   host.append(loading)
   try {
-    const items = await searchArchive(q)
-    host.replaceChildren()
-    if (!items.length) {
-      const empty = document.createElement('div')
-      empty.className = 'empty-msg'
-      empty.textContent = 'No MP3 collections found for "' + q + '".'
-      host.append(empty)
-      return
-    }
-    for (const item of items) {
-      const card = document.createElement('div')
-      card.className = 'archive-card'
-      const header = document.createElement('button')
-      header.type = 'button'
-      header.className = 'archive-head'
-      const left = document.createElement('div')
-      left.className = 'archive-meta'
-      const title = document.createElement('span')
-      title.textContent = item.title
-      const sub = document.createElement('small')
-      sub.textContent = [item.creator, item.downloads ? item.downloads.toLocaleString() + ' plays' : ''].filter(Boolean).join(' · ')
-      left.append(title, sub)
-      const rightTools = document.createElement('div')
-      rightTools.className = 'archive-right'
-      const quickPlay = document.createElement('button')
-      quickPlay.type = 'button'
-      quickPlay.className = 'archive-qplay'
-      quickPlay.title = 'Play now'
-      quickPlay.ariaLabel = 'Play ' + item.title
-      quickPlay.textContent = '▶'
-      quickPlay.onclick = async e => {
-        e.stopPropagation()
-        quickPlay.textContent = '…'
-        try {
-          const tracks = await fetchArchiveTracks(item.identifier)
-          if (!tracks.length) { quickPlay.textContent = '!'; return }
-          queue = tracks
-          closeSpotifyDock()
-          $('directory').close()
-          tune(tracks[0])
-        } catch {
-          quickPlay.textContent = '!'
-        }
-      }
-      const chevron = document.createElement('i')
-      chevron.className = 'archive-chev'
-      chevron.textContent = '▸'
-      rightTools.append(quickPlay, chevron)
-      header.append(left, rightTools)
-
-      const tracksHost = document.createElement('div')
-      tracksHost.className = 'archive-tracks'
-      tracksHost.hidden = true
-
-      let loadedTracks = null
-      header.onclick = async () => {
-        const opening = tracksHost.hidden
-        tracksHost.hidden = !opening
-        chevron.textContent = opening ? '▾' : '▸'
-        if (!opening || loadedTracks) return
-        tracksHost.textContent = 'Loading tracks…'
-        try {
-          loadedTracks = await fetchArchiveTracks(item.identifier)
-          tracksHost.replaceChildren()
-          if (!loadedTracks.length) {
-            tracksHost.textContent = 'No playable MP3 files in this collection.'
-            return
-          }
-          const playAll = document.createElement('button')
-          playAll.type = 'button'
-          playAll.className = 'archive-playall'
-          playAll.textContent = 'Play all (' + loadedTracks.length + ' tracks)'
-          playAll.onclick = () => {
-            queue = loadedTracks
-            closeSpotifyDock()
-            $('directory').close()
-            tune(loadedTracks[0])
-          }
-          tracksHost.append(playAll)
-          loadedTracks.slice(0, 40).forEach((track, ti) => {
-            const tb = document.createElement('button')
-            tb.type = 'button'
-            tb.className = 'archive-track'
-            const tn = document.createElement('span')
-            tn.textContent = track.name
-            const td = document.createElement('small')
-            td.textContent = track.length ? formatDuration(track.length) : ''
-            tb.append(tn, td)
-            tb.onclick = () => {
-              queue = loadedTracks
-              closeSpotifyDock()
-              $('directory').close()
-              tune(loadedTracks[ti])
-            }
-            tracksHost.append(tb)
-          })
-        } catch {
-          tracksHost.textContent = 'Could not load tracks. Try another collection.'
-        }
-      }
-
-      card.append(header, tracksHost)
-      host.append(card)
-    }
+    const tracks = await searchAudius(q, 18)
+    lastDiscoverTracks = tracks
+    renderAudiusPanel()
   } catch {
     host.replaceChildren()
     const err = document.createElement('div')
     err.className = 'empty-msg'
-    err.textContent = 'Unable to reach archive.org right now.'
+    err.textContent = 'Unable to reach Audius right now.'
     host.append(err)
   }
 }
 
 function initArchiveTab() {
-  if (archiveInitialized || typeof ARCHIVE_PRESETS === 'undefined') return
+  if (archiveInitialized || typeof AUDIUS_PRESETS === 'undefined') {
+    renderAudiusPanel()
+    return
+  }
   archiveInitialized = true
   const presets = $('archivePresets')
   if (presets) {
     presets.replaceChildren()
-    for (const p of ARCHIVE_PRESETS) {
+    for (const p of AUDIUS_PRESETS) {
       const btn = document.createElement('button')
       btn.type = 'button'
       btn.textContent = p.label
@@ -749,13 +1015,22 @@ function initArchiveTab() {
       presets.append(btn)
     }
   }
+  for (const tab of document.querySelectorAll('[data-atab]')) {
+    tab.onclick = () => {
+      audiusSubTab = tab.dataset.atab
+      renderAudiusPanel()
+    }
+  }
+  if ($('artistBack')) {
+    $('artistBack').onclick = () => renderAudiusPanel()
+  }
   if ($('archiveForm')) {
     $('archiveForm').onsubmit = e => {
       e.preventDefault()
       runArchiveSearch($('archiveQuery').value)
     }
   }
-  runArchiveSearch(ARCHIVE_PRESETS[0].query)
+  runArchiveSearch(AUDIUS_PRESETS[0].query)
 }
 
 // "Drift to Night" — teleport to a city currently in night or golden hour.
@@ -776,35 +1051,43 @@ function driftToNight() {
 }
 if ($('driftBtn')) $('driftBtn').onclick = driftToNight
 
-// Curated Escape Presets (pair scene + 3-channel mix + genre queue).
+// Curated Escape Presets (pair scene + 3-channel mix + Audius soundtrack + quote mood).
 const ESCAPES = {
   study: {
     art: 'library',
     mix: {fire:30, rain:36, wind:14},
     mood: 'lofi',
+    audiusQuery: 'ambient piano study',
+    quoteMood: 'motivational',
     label: 'Rainy Study'
   },
   tokyo: {
     art: 'konbini',
     mix: {rain:42, street:24, vinyl:18},
     mood: 'lofi',
+    audiusQuery: 'lofi beats japan',
+    quoteMood: 'inspirational',
     label: 'Midnight Tokyo'
   },
   train: {
     art: 'train',
     mix: {rail:34, rain:22, rumble:26},
     mood: 'ambient',
+    audiusQuery: 'downtempo ambient night',
+    quoteMood: 'moving-on',
     label: 'Last Train Home'
   },
   cafe: {
     art: 'cornercafe',
     mix: {rain:30, cafe:28, vinyl:16},
     mood: 'jazz',
+    audiusQuery: 'smooth jazz cafe',
+    quoteMood: 'aspirational',
     label: 'Corner Café'
   }
 }
 for (const btn of document.querySelectorAll('[data-escape]')) {
-  btn.onclick = () => {
+  btn.onclick = async () => {
     const preset = ESCAPES[btn.dataset.escape]
     if (!preset) return
     $('gallery').close()
@@ -813,13 +1096,26 @@ for (const btn of document.querySelectorAll('[data-escape]')) {
     setTimeout(() => {
       if (typeof applyAmbientMix === 'function') applyAmbientMix(preset.mix)
     }, 180)
+    if (preset.quoteMood && quoteMoodBridge) quoteMoodBridge(preset.quoteMood)
+    announce(preset.label)
+    // Prefer crisp Audius tracks matching the escape; fall back to live radio if unavailable.
+    if (typeof searchAudius === 'function' && preset.audiusQuery) {
+      try {
+        const tracks = await searchAudius(preset.audiusQuery, 12)
+        if (tracks.length) {
+          queue = tracks
+          closeSpotifyDock()
+          tune(tracks[0])
+          return
+        }
+      } catch {}
+    }
     const keywords = moodKeywords[preset.mood] || []
     const matched = stations.filter((s, i) => keywords.some(k => terms[i].includes(k)))
     if (matched.length) {
       queue = matched
       tune(matched[Math.floor(Math.random() * matched.length)])
     }
-    announce(preset.label)
   }
 }
 
@@ -1048,3 +1344,255 @@ for (const sel of ['#player', '#levels']) {
     el.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%')
   }, {passive:true})
 }
+
+// ---------------------------------------------------------------------------
+// Corner Whisper — 160 curated quotes, Shuffle-Bag + LRU, Save/Copy & Scene Sync.
+// ---------------------------------------------------------------------------
+function setupCornerWhisper() {
+  const host = $('quoteWhisper')
+  if (!host || typeof drawNextQuote !== 'function') return
+  let customQuotes = read('customQuotes', [])
+  if (!Array.isArray(customQuotes)) customQuotes = []
+  let savedQuoteIds = read('savedQuoteIds', [])
+  if (!Array.isArray(savedQuoteIds)) savedQuoteIds = []
+  let quoteVisible = read('quoteVisible', true)
+  let quoteSceneSync = read('quoteSceneSync', true)
+  let quoteState = read('quoteState', {mood:'all', bag:[], seenAt:{}, currentId:null, nextAt:0})
+  let activeQuote = null
+  let hovered = false
+
+  host.onpointerenter = () => { hovered = true }
+  host.onpointerleave = () => { hovered = false }
+
+  function pool() {
+    return createQuotePool(customQuotes, quoteState.mood || 'all', savedQuoteIds)
+  }
+
+  function syncQuickButtons() {
+    const saveBtn = $('quoteSaveBtn')
+    if (saveBtn && activeQuote) {
+      const isSaved = savedQuoteIds.includes(activeQuote.id)
+      saveBtn.ariaPressed = String(isSaved)
+      saveBtn.textContent = isSaved ? '★' : '☆'
+      saveBtn.title = isSaved ? 'Remove saved quote' : 'Save quote'
+    }
+  }
+
+  function flashThread() {
+    const fill = $('quoteFill')
+    if (!fill) return
+    fill.classList.remove('pulse')
+    void fill.offsetWidth
+    fill.classList.add('pulse')
+  }
+
+  function applyQuote(animate = false) {
+    if (!activeQuote) return
+    const textEl = $('quoteText')
+    const moodEl = $('quoteMoodTag')
+    const update = () => {
+      moodEl.textContent = (MOOD_LABELS[activeQuote.mood] || activeQuote.mood)
+      textEl.textContent = '“' + activeQuote.text + '”'
+      textEl.classList.remove('out')
+      moodEl.classList.remove('out')
+      syncQuickButtons()
+      if (animate) flashThread()
+    }
+    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      textEl.classList.add('out')
+      moodEl.classList.add('out')
+      setTimeout(update, 260)
+    } else {
+      update()
+    }
+    updateBagMeta()
+  }
+
+  function advanceQuote(animate = true) {
+    const res = drawNextQuote(quoteState, pool())
+    activeQuote = res.quote
+    quoteState = res.state
+    save('quoteState', quoteState)
+    applyQuote(animate)
+  }
+
+  quoteMoodBridge = (nextMood, fromScene = false) => {
+    if (fromScene && !quoteSceneSync) return
+    if (!nextMood || quoteState.mood === nextMood) return
+    quoteState.mood = nextMood
+    quoteState.bag = []
+    advanceQuote(true)
+  }
+
+  function updateBagMeta() {
+    const p = pool()
+    if ($('quoteBagInfo')) {
+      const left = Array.isArray(quoteState.bag) ? quoteState.bag.length : 0
+      const savedNote = savedQuoteIds.length ? ' · ' + savedQuoteIds.length + ' saved' : ''
+      $('quoteBagInfo').textContent = left + ' of ' + p.length + ' unseen' + savedNote
+    }
+    for (const btn of document.querySelectorAll('[data-qmood]')) {
+      btn.ariaPressed = String(btn.dataset.qmood === (quoteState.mood || 'all'))
+    }
+  }
+
+  function renderCustomQuotes() {
+    const list = $('customQuoteList')
+    if (!list) return
+    list.replaceChildren()
+    const isSavedTab = quoteState.mood === 'saved'
+    const allQuotes = [...DEFAULT_QUOTES, ...customQuotes]
+    const items = isSavedTab
+      ? allQuotes.filter(q => savedQuoteIds.includes(q.id))
+      : customQuotes
+    if (!items.length) return
+    for (const item of items) {
+      const row = document.createElement('div')
+      row.className = 'custom-quote-row'
+      const body = document.createElement('div')
+      const span = document.createElement('span')
+      span.textContent = item.text
+      const sm = document.createElement('small')
+      sm.textContent = (MOOD_LABELS[item.mood] || item.mood) + (isSavedTab ? ' · Saved' : '')
+      body.append(span, sm)
+      const del = document.createElement('button')
+      del.type = 'button'
+      del.className = 'row-like'
+      del.ariaLabel = isSavedTab ? 'Unsave quote' : 'Remove quote'
+      del.textContent = '×'
+      del.onclick = () => {
+        if (isSavedTab) {
+          savedQuoteIds = savedQuoteIds.filter(id => id !== item.id)
+          save('savedQuoteIds', savedQuoteIds)
+          syncQuickButtons()
+        } else {
+          customQuotes = customQuotes.filter(q => q.id !== item.id)
+          save('customQuotes', customQuotes)
+        }
+        renderCustomQuotes()
+        updateBagMeta()
+      }
+      row.append(body, del)
+      list.append(row)
+    }
+  }
+
+  function syncVisibility() {
+    host.hidden = !quoteVisible
+    if ($('quoteShowToggle')) $('quoteShowToggle').checked = quoteVisible
+    if ($('quoteSceneSync')) $('quoteSceneSync').checked = quoteSceneSync
+  }
+
+  function tick() {
+    if (!quoteVisible) return
+    if (hovered) {
+      if (quoteState.nextAt) quoteState.nextAt += 1000
+      return
+    }
+    const now = Date.now()
+    if (!quoteState.nextAt || now >= quoteState.nextAt) {
+      advanceQuote(true)
+      return
+    }
+    const remaining = Math.max(0, quoteState.nextAt - now)
+    const elapsedPct = Math.min(100, Math.max(0, (1 - remaining / QUOTE_INTERVAL_MS) * 100))
+    if ($('quoteFill')) $('quoteFill').style.width = elapsedPct.toFixed(2) + '%'
+    if ($('quoteTimerTag')) {
+      const mins = Math.max(1, Math.ceil(remaining / 60000))
+      $('quoteTimerTag').textContent = '· ' + mins + 'm'
+    }
+  }
+
+  const p = pool()
+  const existing = p.find(q => q.id === quoteState.currentId)
+  if (existing && quoteState.nextAt && Date.now() < quoteState.nextAt) {
+    activeQuote = existing
+    applyQuote(false)
+  } else {
+    advanceQuote(false)
+  }
+  syncVisibility()
+  renderCustomQuotes()
+
+  $('quoteText').onclick = () => {
+    advanceQuote(true)
+    if (typeof playTactileClick === 'function') playTactileClick()
+  }
+  if ($('quoteSaveBtn')) {
+    $('quoteSaveBtn').onclick = e => {
+      e.stopPropagation()
+      if (!activeQuote) return
+      const exists = savedQuoteIds.includes(activeQuote.id)
+      if (exists) savedQuoteIds = savedQuoteIds.filter(id => id !== activeQuote.id)
+      else savedQuoteIds = [activeQuote.id, ...savedQuoteIds].slice(0, 120)
+      save('savedQuoteIds', savedQuoteIds)
+      syncQuickButtons()
+      updateBagMeta()
+      announce(exists ? 'Removed saved quote' : 'Saved quote ★')
+    }
+  }
+  if ($('quoteCopyBtn')) {
+    $('quoteCopyBtn').onclick = async e => {
+      e.stopPropagation()
+      if (!activeQuote) return
+      try {
+        await navigator.clipboard.writeText('“' + activeQuote.text + '”')
+        announce('Copied quote')
+      } catch {
+        announce('Unable to copy')
+      }
+    }
+  }
+  $('quoteMeta').onclick = () => {
+    updateBagMeta()
+    renderCustomQuotes()
+    $('quoteDialog').showModal()
+  }
+  if ($('quoteNextModal')) {
+    $('quoteNextModal').onclick = () => advanceQuote(true)
+  }
+  if ($('quoteShowToggle')) {
+    $('quoteShowToggle').onchange = () => {
+      quoteVisible = $('quoteShowToggle').checked
+      save('quoteVisible', quoteVisible)
+      syncVisibility()
+    }
+  }
+  if ($('quoteSceneSync')) {
+    $('quoteSceneSync').onchange = () => {
+      quoteSceneSync = $('quoteSceneSync').checked
+      save('quoteSceneSync', quoteSceneSync)
+    }
+  }
+  for (const chip of document.querySelectorAll('[data-qmood]')) {
+    chip.onclick = () => {
+      quoteState.mood = chip.dataset.qmood
+      quoteState.bag = []
+      advanceQuote(true)
+      renderCustomQuotes()
+    }
+  }
+  if ($('quoteForm')) {
+    $('quoteForm').onsubmit = e => {
+      e.preventDefault()
+      const text = $('quoteInput').value.trim().replace(/^["“”]|["“”]$/g, '')
+      if (!text) return
+      const mood = $('quoteInputMood').value || 'inspirational'
+      const item = {id:'c_' + Date.now().toString(36), mood, text}
+      customQuotes.unshift(item)
+      save('customQuotes', customQuotes)
+      $('quoteInput').value = ''
+      activeQuote = item
+      quoteState.currentId = item.id
+      quoteState.nextAt = Date.now() + QUOTE_INTERVAL_MS
+      save('quoteState', quoteState)
+      applyQuote(true)
+      renderCustomQuotes()
+      announce('Added quote to Corner Whisper')
+    }
+  }
+
+  tick()
+  setInterval(tick, 1000)
+}
+setupCornerWhisper()

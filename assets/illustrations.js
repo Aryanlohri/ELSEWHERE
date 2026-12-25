@@ -1,19 +1,19 @@
 // A change of illustration never changes the station or focus session.
 const illustrations = [
-  {id:'ramen', title:'Midnight Ramen', subtitle:'Lanterns & Warm Rain', ext:'webp', group:'original', res:'4K', rain:true, layers:['rain','street','vinyl'], fallbackWarm:'#ffd0af'},
-  {id:'train', title:'The Last Train', subtitle:'Coastline After Dusk', ext:'webp', group:'original', res:'4K', layers:['rail','rain','rumble'], fallbackWarm:'#c8deff'},
-  {id:'cloud', title:'Cloud Nine', subtitle:'Golden Sky Drift', ext:'webp', group:'original', res:'4K', layers:['wind','birds','vinyl'], fallbackWarm:'#ffd4ce'},
-  {id:'library', title:'Moonlit Pages', subtitle:'Hearth, Brass & Rain', ext:'webp', group:'original', res:'4K', rain:true, layers:['fire','rain','wind'], fallbackWarm:'#ffdb9b'},
-  {id:'tower', title:'Tokyo Rain', subtitle:'High-Rise Glass & Fire', ext:'webp', group:'original', res:'4K', rain:true, focalX:.72, layers:['rain','fire','vinyl'], fallbackWarm:'#c8deff'},
-  {id:'waters', title:'Still Waters', subtitle:'Blue Hour Reflection', ext:'webp', group:'original', res:'4K', focalX:.69, layers:['water','insects','wind'], fallbackWarm:'#b9dcff'},
-  {id:'skyline', title:'Midnight Skyline', subtitle:'Live Cityscape · Rain & Trains', group:'original', res:'Live', rain:true, procedural:true, layers:['rain','street','vinyl'], fallbackWarm:'#ffd1a6'},
+  {id:'ramen', title:'Midnight Ramen', subtitle:'Lanterns & Warm Rain', ext:'webp', group:'original', res:'4K', rain:true, quoteMood:'inspirational', layers:['rain','street','vinyl'], fallbackWarm:'#ffd0af'},
+  {id:'train', title:'The Last Train', subtitle:'Coastline After Dusk', ext:'webp', group:'original', res:'4K', quoteMood:'moving-on', layers:['rail','rain','rumble'], fallbackWarm:'#c8deff'},
+  {id:'cloud', title:'Cloud Nine', subtitle:'Golden Sky Drift', ext:'webp', group:'original', res:'4K', quoteMood:'aspirational', layers:['wind','birds','vinyl'], fallbackWarm:'#ffd4ce'},
+  {id:'library', title:'Moonlit Pages', subtitle:'Hearth, Brass & Rain', ext:'webp', group:'original', res:'4K', rain:true, quoteMood:'motivational', layers:['fire','rain','wind'], fallbackWarm:'#ffdb9b'},
+  {id:'tower', title:'Tokyo Rain', subtitle:'High-Rise Glass & Fire', ext:'webp', group:'original', res:'4K', rain:true, focalX:.72, quoteMood:'moving-on', layers:['rain','fire','vinyl'], fallbackWarm:'#c8deff'},
+  {id:'waters', title:'Still Waters', subtitle:'Blue Hour Reflection', ext:'webp', group:'original', res:'4K', focalX:.69, quoteMood:'moving-on', layers:['water','insects','wind'], fallbackWarm:'#b9dcff'},
+  {id:'skyline', title:'Midnight Skyline', subtitle:'Live Cityscape · Rain & Trains', group:'original', res:'Live', rain:true, procedural:true, quoteMood:'aspirational', layers:['rain','street','vinyl'], fallbackWarm:'#ffd1a6'},
   // Refined 4K additions & HD replacements.
-  {id:'cornercafe', title:'Rainy Corner Café', subtitle:'Emerald Stone & Amber Rain', ext:'webp', group:'new', res:'4K', rain:true, layers:['rain','cafe','vinyl'], fallbackWarm:'#ffd099', note:'HD replacement · Refined 4K'},
-  {id:'backstreet', title:'Lantern Alley', subtitle:'Misty Kyoto Machiya Lane', ext:'webp', group:'new', res:'4K', rain:true, layers:['rain','street','wind'], fallbackWarm:'#ffb88a', note:'HD replacement · Refined 4K'},
-  {id:'konbini', title:'Konbini Rain', subtitle:'Glowing Vending Machines', ext:'webp', group:'new', res:'4K', rain:true, layers:['rain','street','vinyl'], fallbackWarm:'#ffc48e', note:'Letterbox trimmed · Refined 4K'},
-  {id:'nightdrive', title:'Night Drive', subtitle:'Quiet Alley & Tail-Lights', ext:'webp', group:'new', res:'4K', layers:['car','insects','vinyl'], fallbackWarm:'#b5caff', note:'Calm anime sky · Refined 4K'},
-  {id:'neonalley', title:'Neon Alley', subtitle:'Hong Kong Midnight Rain', ext:'webp', group:'new', res:'4K', rain:true, focalX:.52, layers:['rain','street','vinyl'], fallbackWarm:'#ff9ec0', note:'Corner logo trimmed · 4K'},
-  {id:'cyberyard', title:'Wash & Run', subtitle:'Industrial Neon Yard', ext:'webp', group:'new', res:'4K', warn:true, rain:true, layers:['rain','street','rumble'], fallbackWarm:'#8cd8ff', note:'Busy billboard text behind clock'}
+  {id:'cornercafe', title:'Rainy Corner Café', subtitle:'Emerald Stone & Amber Rain', ext:'webp', group:'new', res:'4K', rain:true, quoteMood:'aspirational', layers:['rain','cafe','vinyl'], fallbackWarm:'#ffd099', note:'HD replacement · Refined 4K'},
+  {id:'backstreet', title:'Lantern Alley', subtitle:'Misty Kyoto Machiya Lane', ext:'webp', group:'new', res:'4K', rain:true, quoteMood:'inspirational', layers:['rain','street','wind'], fallbackWarm:'#ffb88a', note:'HD replacement · Refined 4K'},
+  {id:'konbini', title:'Konbini Rain', subtitle:'Glowing Vending Machines', ext:'webp', group:'new', res:'4K', rain:true, quoteMood:'inspirational', layers:['rain','street','vinyl'], fallbackWarm:'#ffc48e', note:'Letterbox trimmed · Refined 4K'},
+  {id:'nightdrive', title:'Night Drive', subtitle:'Quiet Alley & Tail-Lights', ext:'webp', group:'new', res:'4K', quoteMood:'aspirational', layers:['car','insects','vinyl'], fallbackWarm:'#b5caff', note:'Calm anime sky · Refined 4K'},
+  {id:'neonalley', title:'Neon Alley', subtitle:'Hong Kong Midnight Rain', ext:'webp', group:'new', res:'4K', rain:true, focalX:.52, quoteMood:'motivational', layers:['rain','street','vinyl'], fallbackWarm:'#ff9ec0', note:'Corner logo trimmed · 4K'},
+  {id:'cyberyard', title:'Wash & Run', subtitle:'Industrial Neon Yard', ext:'webp', group:'new', res:'4K', warn:true, rain:true, quoteMood:'aspirational', layers:['rain','street','rumble'], fallbackWarm:'#8cd8ff', note:'Busy billboard text behind clock'}
 ]
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -144,12 +144,16 @@ function revealTitleCard(art) {
   $('titleCardName').textContent = art.title
   $('titleCardSub').textContent = art.subtitle || ''
   card.hidden = false
+  document.body.classList.add('title-showing')
   card.classList.remove('show')
   void card.offsetWidth
   card.classList.add('show')
   titleCardTimer = setTimeout(() => {
     card.classList.remove('show')
-    titleCardTimer = setTimeout(() => { card.hidden = true }, 750)
+    titleCardTimer = setTimeout(() => {
+      card.hidden = true
+      document.body.classList.remove('title-showing')
+    }, 750)
   }, 2400)
 }
 
@@ -394,6 +398,7 @@ async function displayArt(art) {
   }
   save('illustration', art.id)
   if (firstLoadDone && typeof playTactileClick === 'function') playTactileClick()
+  if (firstLoadDone && art.quoteMood && typeof quoteMoodBridge === 'function') quoteMoodBridge(art.quoteMood, true)
   if (typeof syncMediaSession === 'function') syncMediaSession()
   revealTitleCard(art)
   firstLoadDone = true

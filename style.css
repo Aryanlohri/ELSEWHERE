@@ -208,6 +208,102 @@ main{position:relative;display:grid;place-items:center;text-align:center;padding
 #titleCardName{font:var(--title);font-size:clamp(30px,3.2vw,46px);line-height:1}
 #titleCardSub{font:var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--warm);margin-top:6px;opacity:.88}
 
+/* Corner Whisper — poetic quotes refreshing every 10 minutes (always visible) */
+#quoteWhisper{
+  position:fixed;left:4vw;bottom:clamp(108px,14.5vh,144px);
+  z-index:2;max-width:min(360px,78vw);text-align:left;
+  display:grid;justify-items:start;gap:6px;
+  opacity:1;
+  transition:opacity .7s var(--ease),transform .6s var(--ease),bottom .45s var(--ease);
+}
+/* Shift title card slightly higher so it never overlaps the always-visible quote */
+body.title-showing #titleCard{bottom:clamp(215px,28vh,270px)}
+/* Keep quote visible above the Spotify dock when open */
+body:has(#spotifyDock:not([hidden])) #quoteWhisper{
+  bottom:clamp(108px,14vh,144px);left:auto;right:4vw;text-align:right;justify-items:end;
+}
+body:has(#spotifyDock:not([hidden])) #quoteText{text-align:right;justify-content:end}
+/* On narrow screens only, tuck quote briefly while mixer drawer occupies the corner */
+@media(max-width:1100px){
+  body.mixer-open #quoteWhisper{opacity:0;pointer-events:none;transform:translateY(6px)}
+}
+/* Gently soften opacity in idle/stillness while keeping it clearly readable */
+body.idle #quoteWhisper,
+body.still #quoteWhisper{opacity:.9}
+#quoteMeta{
+  padding:2px 0;gap:6px;border-radius:6px;background:none!important;
+  font:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--warm);opacity:.82;text-shadow:0 2px 10px rgba(0,0,0,.92);
+}
+#quoteMeta:hover{opacity:1}
+#quoteTimerTag{opacity:.62;color:var(--ink)}
+#quoteText{
+  padding:0;background:none!important;text-align:left;justify-content:start;
+  font:italic 400 clamp(17px,1.6vw,22px)/1.32 Instrument,Georgia,serif;
+  letter-spacing:-.01em;color:rgba(255,247,237,.92);
+  text-shadow:0 2px 18px rgba(0,0,0,.95),0 1px 4px rgba(0,0,0,.8);
+  transition:opacity .45s var(--ease),transform .45s var(--ease),filter .45s var(--ease);
+}
+#quoteText:hover{color:#fff}
+#quoteText.out,#quoteMoodTag.out{opacity:0;transform:translateY(4px);filter:blur(2px)}
+.quote-thread{
+  width:88px;height:1.5px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;
+  margin-top:2px;
+}
+#quoteFill{
+  display:block;height:100%;width:0%;background:var(--warm);
+  box-shadow:0 0 8px var(--glow);transition:width .9s linear;
+}
+#quoteMoodChips,#archivePresets,#artistRelated{
+  flex-wrap:wrap;overflow-x:visible;row-gap:6px;
+}
+.audius-art.empty{
+  position:relative;
+  background:radial-gradient(circle at 50% 50%,rgba(255,208,175,.28) 0 18%,rgba(255,255,255,.06) 19% 42%,rgba(12,16,28,.9) 43%);
+}
+#quoteDialog{width:min(520px,94vw)}
+.quote-stats{
+  display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;
+  font:var(--mono);font-size:11px;color:var(--muted);
+}
+.pill-action-xs{
+  padding:5px 11px;font-size:11px;border-radius:14px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:var(--ink);
+}
+.pill-action-xs:hover{background:rgba(255,255,255,.14);border-color:var(--edge-tint);color:var(--warm)}
+.quote-toggle-row{
+  font-size:13.5px;min-height:46px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:12px;
+}
+#quoteShowToggle,#quoteSceneSync{
+  appearance:none;background:#fff2;flex:none;width:36px;height:21px;border-radius:16px;padding:3px;cursor:pointer;
+}
+#quoteShowToggle:before,#quoteSceneSync:before{content:"";display:block;background:white;width:15px;height:15px;border-radius:50%;transition:transform .24s var(--ease)}
+#quoteShowToggle:checked,#quoteSceneSync:checked{background:var(--warm)}
+#quoteShowToggle:checked:before,#quoteSceneSync:checked:before{background:#241e21;transform:translateX(15px)}
+#quoteInputMood{
+  padding:10px 12px;border-radius:12px;background:rgba(6,8,16,.55);
+  border:1px solid rgba(255,255,255,.14);color:inherit;font:inherit;font-size:13px;
+}
+#quoteAddBtn{
+  padding:0 20px;border-radius:12px;background:var(--ink);color:#14151c;font-weight:540;font-size:13px;
+}
+#customQuoteList{display:grid;gap:6px;margin-top:12px;max-height:160px;overflow:auto;scrollbar-width:thin}
+.custom-quote-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
+  padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+}
+.custom-quote-row span{display:block;font-size:13px;overflow-wrap:anywhere}
+.custom-quote-row small{font:var(--mono);font-size:9.5px;color:var(--warm);text-transform:uppercase;letter-spacing:.1em}
+.archive-radio-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;
+}
+#similarAuto{
+  appearance:none;background:#fff2;flex:none;width:30px;height:17px;border-radius:14px;padding:2.5px;cursor:pointer;
+}
+#similarAuto:before{content:"";display:block;background:#fff;width:12px;height:12px;border-radius:50%;transition:transform .22s var(--ease)}
+#similarAuto:checked{background:var(--warm)}
+#similarAuto:checked:before{background:#241e21;transform:translateX(13px)}
+
 /* Footer, Analog Dial & Player Capsule */
 footer{position:relative;flex-direction:column;padding-bottom:max(2.4dvh,env(safe-area-inset-bottom))}
 #status{position:absolute;bottom:calc(100% + 14px);font:var(--mono);text-shadow:0 1px 6px #000;letter-spacing:.04em}
@@ -338,8 +434,19 @@ body.mixer-open #dial{opacity:0;pointer-events:none}
   align-items:center;gap:4px;padding-bottom:10px;margin-bottom:8px;
   border-bottom:1px solid rgba(255,255,255,.10);
 }
+.tuned-wrap{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0}
+#tunedArt{
+  width:38px;height:38px;border-radius:10px;object-fit:cover;flex:none;
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 4px 12px rgba(0,0,0,.4);
+}
 .tuned{display:grid;min-width:0;text-align:center;font-size:13.5px;gap:1px}
 #location{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+#location.artist-link{cursor:pointer;transition:color .2s}
+#location.artist-link:hover{color:var(--warm);text-decoration:underline;text-underline-offset:2px}
+#upNextLine{
+  font:var(--mono);font-size:10px;color:var(--muted);margin-top:4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 .section-rule{
   display:flex;align-items:center;gap:10px;margin:10px 0 4px;
   font:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,247,237,.46);
@@ -436,6 +543,73 @@ body.mixer-open #dial{opacity:0;pointer-events:none}
 #escapesBar button:hover{
   background:rgba(255,255,255,.13);border-color:var(--edge-tint);color:var(--warm);
 }
+
+/* Corner Whisper quick actions & refresh glow */
+.quote-head{display:flex;align-items:center;gap:8px}
+.quote-quick{
+  display:inline-flex;align-items:center;gap:2px;opacity:0;transform:translateX(-4px);
+  transition:opacity .25s var(--ease),transform .25s var(--ease);
+}
+#quoteWhisper:hover .quote-quick,#quoteWhisper:focus-within .quote-quick{
+  opacity:1;transform:none;
+}
+.quote-quick button{
+  width:22px;height:22px;padding:0;border-radius:50%;font-size:11.5px;
+  color:rgba(255,247,237,.78);background:rgba(10,13,22,.42);
+  border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);
+}
+.quote-quick button:hover{color:var(--warm);border-color:var(--edge-tint)}
+.quote-quick button[aria-pressed=true]{color:var(--warm);border-color:var(--warm)}
+#quoteFill.pulse{animation:quotePulse .9s ease-out}
+@keyframes quotePulse{
+  0%{box-shadow:0 0 18px 2px var(--warm)}
+  100%{box-shadow:0 0 8px var(--glow)}
+}
+
+/* Audius Library, Track Rows & Artist Profile Peek */
+.audius-subtabs{margin:0 0 10px}
+.audius-row{
+  display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;
+  padding:7px 8px;border-radius:12px;border-bottom:1px solid rgba(255,255,255,.06);
+  transition:background .2s;
+}
+.audius-row:hover{background:rgba(255,255,255,.05)}
+.audius-row[aria-current=true]{background:rgba(255,225,193,.08)}
+.audius-row[aria-current=true] .audius-title{color:var(--warm)}
+.audius-art{
+  width:42px;height:42px;border-radius:9px;object-fit:cover;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.10);flex:none;
+}
+.audius-art.round{border-radius:50%}
+.audius-art.empty{background:radial-gradient(circle,rgba(255,208,175,.16),rgba(12,16,28,.8))}
+.audius-info{display:grid;min-width:0;gap:1px}
+.audius-title{
+  padding:0;background:none!important;justify-content:start;text-align:left;
+  font-size:13.5px;font-weight:500;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;
+}
+.audius-title:hover{color:var(--warm)}
+.audius-sub{display:flex;align-items:center;gap:7px;min-width:0;font-size:11px;color:var(--muted)}
+.audius-artist-btn{
+  padding:0;background:none!important;font-size:11px;color:rgba(255,247,237,.72);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;
+}
+.audius-artist-btn:hover{color:var(--warm);text-decoration:underline;text-underline-offset:2px}
+.artist-row-btn{padding:6px 0}
+#artistView{display:grid;gap:10px}
+.artist-head{
+  display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:8px;
+  padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.10);
+}
+#artistAvatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid var(--edge-tint)}
+.artist-head-info{display:grid;min-width:0}
+#artistTitle{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#artistHandle{font:var(--mono);font-size:10px;color:var(--muted)}
+.pill-action-xs.accent{background:var(--ink);color:#14151c;border:none;font-weight:540}
+.pill-action-xs.accent:hover{color:#14151c;opacity:.92}
+#artistTracks{max-height:240px;overflow:auto;scrollbar-width:thin}
+.muted-sm{font-size:11.5px;color:var(--muted)}
 
 /* Internet Archive Open Music Tab */
 #archiveWrap{display:grid;gap:10px}
@@ -790,6 +964,11 @@ a{color:inherit}
   #prints button{padding:11px;aspect-ratio:1.35}
   .tile-meta small{display:none}
   #titleCard{bottom:108px}
+  #quoteWhisper{left:5vw;right:5vw;max-width:none;bottom:112px}
+}
+@media(max-height:500px){
+  #quoteWhisper{bottom:78px;max-width:min(320px,62vw)}
+  #quoteText{font-size:15px}
 }
 @media(max-width:480px){
   #capsule{gap:1px;padding:5px;font-size:13px}

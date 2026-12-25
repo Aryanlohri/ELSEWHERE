@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#11141c">
-  <link rel="preconnect" href="https://archive.org" crossorigin>
+  <link rel="preconnect" href="https://api.audius.co" crossorigin>
   <title>Elsewhere · Radio</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -56,6 +56,21 @@
       <div id="titleCardSub"></div>
     </div>
 
+    <aside id="quoteWhisper" aria-label="Corner quote">
+      <div class="quote-head">
+        <button type="button" id="quoteMeta" title="Manage quotes &amp; moods">
+          <span id="quoteMoodTag"></span>
+          <span id="quoteTimerTag">· 10m</span>
+        </button>
+        <div class="quote-quick">
+          <button type="button" id="quoteSaveBtn" aria-pressed="false" aria-label="Save quote" title="Save quote">☆</button>
+          <button type="button" id="quoteCopyBtn" aria-label="Copy quote" title="Copy quote">⧉</button>
+        </div>
+      </div>
+      <button type="button" id="quoteText" title="Click for next quote"></button>
+      <div class="quote-thread" aria-hidden="true"><i id="quoteFill"></i></div>
+    </aside>
+
     <div id="compareBar" role="region" aria-label="Scene comparison" hidden>
       <div class="compare-top">
         <button type="button" id="cmpPrev" aria-label="Previous scene">←</button>
@@ -89,13 +104,21 @@
       <div id="levels" aria-hidden="true" data-open="false" hidden>
         <div class="transport">
           <button id="prev" data-icon="prev" aria-label="Previous station"></button>
-          <div class="tuned"><b id="tunedName"></b><span id="location"></span></div>
+          <div class="tuned-wrap">
+            <img id="tunedArt" alt="" hidden>
+            <div class="tuned"><b id="tunedName"></b><span id="location"></span></div>
+          </div>
           <button id="next" data-icon="next" aria-label="Next station"></button>
           <button id="like" data-icon="heart" aria-label="Save station"></button>
         </div>
         <div id="trackSeekWrap" hidden>
           <input id="trackSeek" type="range" min="0" max="100" value="0" aria-label="Track position">
           <div class="seek-times"><span id="trackPos">00:00</span><span id="trackDur">00:00</span></div>
+          <div id="upNextLine" hidden></div>
+          <div class="archive-radio-row">
+            <label class="autoskip-toggle" for="similarAuto">Artist radio<input type="checkbox" id="similarAuto"></label>
+            <button type="button" id="moreLikeThis" class="pill-action-xs">More like this</button>
+          </div>
         </div>
         <div class="mix">
           <button id="mute" data-icon="sound" aria-label="Mute radio"></button>
@@ -195,7 +218,7 @@
         <div class="view-switch" role="group" aria-label="Directory view">
           <button type="button" id="viewList" aria-pressed="true">List</button>
           <button type="button" id="viewAtlas" aria-pressed="false">Atlas</button>
-          <button type="button" id="viewArchive" aria-pressed="false">Archive</button>
+          <button type="button" id="viewArchive" aria-pressed="false">Audius</button>
           <button type="button" id="viewSpotify" aria-pressed="false">Spotify</button>
         </div>
         <button data-close data-icon="close" aria-label="Close"></button>
@@ -222,15 +245,36 @@
       <div id="atlasTip" hidden></div>
     </div>
     <div id="archiveWrap" hidden>
+      <div id="audiusTabs" class="filters audius-subtabs" role="group" aria-label="Audius library">
+        <button type="button" data-atab="discover" aria-pressed="true">Discover</button>
+        <button type="button" data-atab="liked" aria-pressed="false">Liked</button>
+        <button type="button" data-atab="artists" aria-pressed="false">Artists</button>
+        <button type="button" data-atab="recent" aria-pressed="false">Recent</button>
+      </div>
       <form id="archiveForm" class="spotify-form">
         <div class="spotify-form-row">
-          <input id="archiveQuery" type="search" autocomplete="off" placeholder="Search free music on Internet Archive…" aria-label="Search Internet Archive music">
+          <input id="archiveQuery" type="search" autocomplete="off" placeholder="Search songs, artists or vibes on Audius…" aria-label="Search Audius music">
           <button type="submit" id="archiveGo">Search</button>
         </div>
       </form>
-      <div id="archivePresets" class="mood-chips" role="group" aria-label="Archive mood presets"></div>
+      <div id="archivePresets" class="mood-chips" role="group" aria-label="Audius mood presets"></div>
       <div id="archiveResults"></div>
-      <small class="spotify-note">Direct open-license MP3 playback via <a href="https://archive.org/" target="_blank" rel="noopener">Internet Archive</a>. Full volume, sleep timer &amp; auto-advance supported.</small>
+      <div id="artistView" hidden>
+        <div class="artist-head">
+          <button type="button" id="artistBack" class="pill-action-xs">← Back</button>
+          <img id="artistAvatar" alt="" hidden>
+          <div class="artist-head-info">
+            <b id="artistTitle"></b>
+            <small id="artistHandle"></small>
+          </div>
+          <button type="button" id="artistFollow" class="pill-action-xs" aria-pressed="false">Follow</button>
+          <button type="button" id="artistRadioBtn" class="pill-action-xs accent">Radio</button>
+        </div>
+        <div id="artistTracks"></div>
+        <div class="section-rule"><span>Related artists</span></div>
+        <div id="artistRelated" class="mood-chips"></div>
+      </div>
+      <small class="spotify-note">Fast direct full-track streaming &amp; related-artist radio powered by <a href="https://audius.co/" target="_blank" rel="noopener">Audius</a>.</small>
     </div>
     <div id="spotifyWrap" hidden>
       <form id="spotifyForm" class="spotify-form">
@@ -264,10 +308,42 @@
     </div>
   </dialog>
 
+  <dialog id="quoteDialog" aria-labelledby="quoteDialogTitle">
+    <div class="heading"><h2 id="quoteDialogTitle">Corner Whisper</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <div id="quoteMoodChips" class="mood-chips" role="group" aria-label="Quote mood filter">
+      <button type="button" data-qmood="all" aria-pressed="true">All</button>
+      <button type="button" data-qmood="saved" aria-pressed="false">Saved</button>
+      <button type="button" data-qmood="motivational" aria-pressed="false">Motivational</button>
+      <button type="button" data-qmood="aspirational" aria-pressed="false">Aspirational</button>
+      <button type="button" data-qmood="inspirational" aria-pressed="false">Inspirational</button>
+      <button type="button" data-qmood="moving-on" aria-pressed="false">Moving On</button>
+    </div>
+    <div class="quote-stats">
+      <span id="quoteBagInfo"></span>
+      <button type="button" id="quoteNextModal" class="pill-action-xs">Next quote →</button>
+    </div>
+    <label class="quote-toggle-row">Show Corner Whisper<input type="checkbox" id="quoteShowToggle"></label>
+    <label class="quote-toggle-row">Sync mood with scene<input type="checkbox" id="quoteSceneSync"></label>
+    <form id="quoteForm" class="spotify-form">
+      <input id="quoteInput" type="text" maxlength="160" autocomplete="off" placeholder="Add your own quote…" aria-label="Custom quote">
+      <div class="spotify-form-row">
+        <select id="quoteInputMood" aria-label="Quote mood">
+          <option value="motivational">Motivational</option>
+          <option value="aspirational">Aspirational</option>
+          <option value="inspirational">Inspirational</option>
+          <option value="moving-on">Moving On</option>
+        </select>
+        <button type="submit" id="quoteAddBtn">Add</button>
+      </div>
+    </form>
+    <div id="customQuoteList"></div>
+  </dialog>
+
   <script src="data.js"></script>
   <script src="solar.js"></script>
   <script src="spotify.js"></script>
-  <script src="archive.js"></script>
+  <script src="audius.js"></script>
+  <script src="quotes.js"></script>
   <script src="focus.js"></script>
   <script src="atlas.js"></script>
   <script src="app.js"></script>

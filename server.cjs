@@ -4,7 +4,7 @@ const path = require('node:path')
 const {execFile} = require('node:child_process')
 const port = 5197
 const root = 'http://127.0.0.1:' + port
-const files = new Set('index.html style.css solar.js spotify.js archive.js focus.js atlas.js data.js app.js'.split(' '))
+const files = new Set('index.html style.css solar.js spotify.js audius.js quotes.js focus.js atlas.js data.js app.js'.split(' '))
 for (const name of ['geist','geist-mono','instrument-serif']) {
   files.add('assets/' + name + '.woff2')
   files.add('assets/' + name + '-license.txt')
