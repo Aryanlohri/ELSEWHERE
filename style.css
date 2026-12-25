@@ -236,3 +236,5 @@ body.art{min-height:0;--cream:#fffaf6;--gold:#ffe0ba;background:#0a111e}
 #illustration{background:#09121c}
 #illustration>* ,#illustration:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #illustration:after{content:"";background:linear-gradient(#03061061,transparent 22%,transparent 65%,#02040b90)}
+
+body:not(.art) #deck{display:none}

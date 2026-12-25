@@ -43,7 +43,9 @@ $('like').onclick=$('addStation').onclick=()=>{
 }
 function state(label,active=false){
  $('state').textContent=label
- for(const id of ['miniPlay','play']){
+ $('go').classList.toggle('loading',label==='TUNING')
+ if(prefs.mode==='art'&&['NO SIGNAL','TRY NEXT'].includes(label))notify('Station unavailable · Try another')
+ for(const id of ['miniPlay','play','go']){
   $(id).innerHTML=icon(active?'pause':'play');$(id).title=$(id).ariaLabel=active?'Pause':'Play'
  }
  document.body.classList.toggle('playing',active&&label!=='TUNING')

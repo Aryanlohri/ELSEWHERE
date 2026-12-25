@@ -30,3 +30,17 @@ async function paintScene(scene){
   previous.remove()
  }
 }
+
+function syncDeck(){
+ const a=artwork()
+ $('sceneName').textContent=a.name
+ $('tuner').lastElementChild.textContent=current.name
+ $('tuner').title=current.name+' · '+current.city+', '+current.country+' · Explore stations'
+ $('soundscape').innerHTML=icon(effect()==='rain'?'rain':['snow','cloud','fog'].includes(effect())?'cloud':a.id==='cloud'?'sun':'moon')
+}
+function bindDeck(){
+ $('sceneName').onclick=()=>openPanel('rooms')
+ $('tuner').onclick=()=>browse(false)
+ $('go').onclick=()=>$('play').click()
+ $('soundscape').onclick=()=>openPanel('soundPanel')
+}
