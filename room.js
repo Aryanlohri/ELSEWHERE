@@ -84,7 +84,7 @@ function relight(){
  window.radioLight?.(lightStrength,day)
 }
 function syncPrefs(){
- for(const k of ['autoLamp','objects','clicks','motion','idle','openWindow','follow'])$(k).checked=prefs[k]
+ for(const k of ['autoLamp','objects','clicks','motion','lowPower','idle','openWindow','follow'])$(k).checked=prefs[k]
  document.body.classList.toggle('motion',prefs.motion)
  document.body.classList.toggle('objects',prefs.objects)
  if(!prefs.motion){$('world').style.setProperty('--px','0px');$('world').style.setProperty('--py','0px')}
@@ -233,7 +233,7 @@ function setupRooms(){
  }
  $('notes').value=read('notebook','')
  $('notes').oninput=()=>$('notesStatus').textContent=save('notebook',$('notes').value)?'Saved on this device':'Local storage unavailable'
- for(const k of ['objects','clicks','motion','idle','autoLamp','follow','openWindow'])$(k).onchange=()=>{prefs[k]=$(k).checked;syncPrefs();wake()}
+ for(const k of ['objects','clicks','motion','lowPower','idle','autoLamp','follow','openWindow'])$(k).onchange=()=>{prefs[k]=$(k).checked;syncPrefs();wake()}
  $('conditions').onchange=()=>{prefs.conditions=$('conditions').value;syncPrefs()}
  $('lampLevel').oninput=()=>{prefs.autoLamp=$('autoLamp').checked=false;prefs.lampLevel=+$('lampLevel').value;relight();persist()}
  $('lamp').onclick=()=>{

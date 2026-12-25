@@ -315,3 +315,4 @@ dialog input,dialog textarea,dialog select{accent-color:#ffe0bb}
 #menu .grid button{justify-content:start;text-align:left}
 #menu .grid button:hover{background:#ffffff10}
 #menu .grid button:last-child{grid-column:1/-1}
+body:not(.art) label:has(#lowPower){display:none}
