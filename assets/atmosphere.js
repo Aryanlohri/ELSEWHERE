@@ -106,3 +106,10 @@ painters.cloud=(g,t)=>{
   halo(g,x,y,2+6*z,'#ffed99',.45+.42*Math.sin(87*a+t*1.35))
  }
 }
+
+painters.library=(g,t)=>{
+ for(const [x,y] of [[192,648],[1220,639],[1488,141],[736,594]]){
+  halo(g,x,y,105,'#ff9828',.17+.05*Math.sin(4*t+x)+.04*Math.cos(8.7*t+y))
+ }
+ if(effect()==='rain')halo(g,876,162,648,'#bfdbff',.15*Math.exp(-(((t%28-7)*3)**2)))
+}
