@@ -343,3 +343,10 @@ body:not(.art) label:has(#lowPower){display:none}
 body:not(.motion) *{animation:none!important;transition:none!important}
 #illustration{transition:filter 2.4s ease}
 #conditions{max-width:57%}
+
+dialog input[type=checkbox]{appearance:none;width:36px;flex:none;height:21px;padding:3px;border-radius:22px;background:#ffffff29;cursor:pointer;transition:background .25s}
+dialog input[type=checkbox]:before{content:"";display:block;border-radius:50%;width:15px;height:15px;background:white;transition:transform .28s cubic-bezier(.2,.9,.2,1)}
+dialog input[type=checkbox]:checked{background:#f9d9b6}
+dialog input[type=checkbox]:checked:before{background:#30241d;transform:translateX(15px)}
+dialog select,dialog textarea,dialog input:not([type=range],[type=checkbox]){background:#0d0e12}
+@media(forced-colors:active){dialog input[type=checkbox]{appearance:auto}dialog input[type=checkbox]:before{display:none}}
