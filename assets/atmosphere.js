@@ -32,3 +32,32 @@ function animateAtmosphere(){
  requestAnimationFrame(frame)
 }
 animateAtmosphere()
+
+function windowMask(g,id){
+ g.beginPath()
+ if(id==='library'){
+  g.moveTo(484,665);g.lineTo(484,200)
+  g.bezierCurveTo(484,-120,1153,-120,1153,200);g.lineTo(1153,665)
+ }else if(id==='train')g.roundRect(221,244,1155,348,24)
+ else return
+ g.clip()
+}
+painters.weather=(g,t,id,weather)=>{
+ g.save()
+ windowMask(g,id)
+ if(weather==='rain'){
+  g.lineWidth=1.1
+  for(const [a,b,z] of motes){
+   const y=(b+t*(.65+z*.53))%1*980-55
+   const x=a*1680-40+y*.024
+   g.strokeStyle='#d4e5ff';g.globalAlpha=.07+.36*z*z
+   g.beginPath();g.moveTo(x,y);g.lineTo(x+.9,y+8+z*z*33);g.stroke()
+   if(id==='ramen'&&z<.23){
+    const p=(t*1.85+z*28)%1
+    g.globalAlpha=.26*(1-p);g.strokeStyle='#ffcfaa'
+    g.beginPath();g.ellipse(a*1600,756+b*144,2+14*p,1+1.7*p,0,0,7);g.stroke()
+   }
+  }
+ }
+ g.restore()
+}
