@@ -337,3 +337,7 @@ body:not(.art) label:has(#lowPower){display:none}
 @media(hover:hover){
  #deck:hover #quick{opacity:1;pointer-events:auto;transform:translate(-50%,0);transition-delay:.18s}
 }
+
+.idle #deck,.cinema #deck{opacity:0;pointer-events:none}
+.idle #deck #quick,.cinema #deck #quick{pointer-events:none}
+body:not(.motion) *{animation:none!important;transition:none!important}
