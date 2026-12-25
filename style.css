@@ -303,3 +303,15 @@ body:not(.art) #deck{display:none}
  #artCards button{aspect-ratio:1.1}
  #rooms .tabs button{font-size:12px;padding:8px;gap:4px}
 }
+
+dialog{color:#fbf8f6;background:linear-gradient(135deg,#23242af7,#111317f7);border-color:#ffffff26;box-shadow:0 24px 95px #02050c85;letter-spacing:-.018em;--gold:#ffdaaf}
+dialog::backdrop{background:#070b135e;backdrop-filter:blur(14px) saturate(.78)}
+dialog h2{font-size:25px}
+dialog label,dialog button{letter-spacing:-.018em}
+dialog button:hover{background-color:#ffffff0f}
+dialog .top button{border-radius:50%}
+dialog input,dialog textarea,dialog select{accent-color:#ffe0bb}
+.art label:has(#lampLevel,#autoLamp,#objects,#clicks){display:none}
+#menu .grid button{justify-content:start;text-align:left}
+#menu .grid button:hover{background:#ffffff10}
+#menu .grid button:last-child{grid-column:1/-1}
