@@ -1,0 +1,13 @@
+{
+  "name": "drift-fm",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.cjs --open",
+    "build": "esbuild model.js --bundle --minify --outfile=assets/model.js"
+  },
+  "devDependencies": {
+    "three": "0.169.0",
+    "esbuild": "0.28.2"
+  }
+}
