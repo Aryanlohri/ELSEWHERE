@@ -26,7 +26,7 @@ async function paintScene(scene){
  stage.insertBefore(frame,$('atmosphere'))
  visibleArt=scene
  if(previous){
-  if(prefs.motion)await frame.animate([{opacity:0},{opacity:1}],{duration:1080,easing:'ease-in-out'}).finished
+  if(motionAllowed())await frame.animate([{opacity:0},{opacity:1}],{duration:1080,easing:'ease-in-out'}).finished
   previous.remove()
  }
 }

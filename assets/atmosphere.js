@@ -12,7 +12,7 @@ function animateAtmosphere(){
  let last=0,empty=true
  function frame(ms){
   requestAnimationFrame(frame)
-  const enabled=prefs.mode==='art'&&visibleArt&&prefs.motion
+  const enabled=prefs.mode==='art'&&visibleArt&&motionAllowed()
   if(!enabled&&empty||ms-last<(prefs.lowPower?65:32))return
   last=ms
   const d=prefs.lowPower?.65:Math.min(1.4,devicePixelRatio)

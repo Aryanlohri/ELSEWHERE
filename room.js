@@ -10,8 +10,9 @@ const rooms=[
 ].map(([id,city,country,district,title,zone,y,x,mix])=>({id,city,country,district,title,zone,y,x,mix}))
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
-const prefersMotion=!matchMedia('(prefers-reduced-motion: reduce)').matches
-let prefs={room:'tokyo',mode:'room',lampLevel:85,autoLamp:true,volume:65,conditions:'auto',mix:{...rooms[0].mix},silent:false,follow:true,openWindow:false,motion:prefersMotion,clicks:true,idle:true,objects:true,...read('roomSettings',{})}
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const motionAllowed=()=>prefs.motion&&!reducedMotion.matches
+let prefs={room:'tokyo',mode:'room',lampLevel:85,autoLamp:true,volume:65,conditions:'auto',mix:{...rooms[0].mix},silent:false,follow:true,openWindow:false,motion:true,clicks:true,idle:true,objects:true,...read('roomSettings',{})}
 let spaces=read('spaces',[]),noticeTimer,lightStrength=.85
 const persist=()=>save('roomSettings',prefs)
 function room(){return rooms.find(r=>r.id===prefs.room)||rooms[0]}
@@ -64,7 +65,7 @@ function renderPlace(){
   $('scene').style.backgroundImage='url(assets/'+room().id+'.png)'
   if(live)selectFeed(current)
  }
- if(prefs.motion&&prefs.mode!=='art')$('world').animate([{opacity:.35},{opacity:1}],{duration:780,easing:'ease-out'})
+ if(motionAllowed()&&prefs.mode!=='art')$('world').animate([{opacity:.35},{opacity:1}],{duration:780,easing:'ease-out'})
  document.body.dataset.room=room().id
  $('mode').innerHTML=icon('camera')+(live?'Cinematic room':'Live window')
  $('roomCards').querySelectorAll('button').forEach(b=>b.classList.toggle('chosen',!photoMode&&!live&&b.dataset.room===p.id))
@@ -103,9 +104,12 @@ function relight(){
 }
 function syncPrefs(){
  for(const k of ['autoLamp','objects','clicks','motion','lowPower','idle','openWindow','follow'])$(k).checked=prefs[k]
- document.body.classList.toggle('motion',prefs.motion)
+ document.body.classList.toggle('motion',motionAllowed())
+ $('motion').disabled=reducedMotion.matches
+ $('motion').checked=motionAllowed()
+ $('motion').title=reducedMotion.matches?'Reduced motion is enabled on this device':''
  document.body.classList.toggle('objects',prefs.objects)
- if(!prefs.motion){$('world').style.setProperty('--px','0px');$('world').style.setProperty('--py','0px')}
+ if(!motionAllowed()){$('world').style.setProperty('--px','0px');$('world').style.setProperty('--py','0px')}
  $('conditions').value=prefs.conditions
  if(prefs.mode==='art')syncDeck()
  setLevel(prefs.volume,false);relight();showMix();adjust()
@@ -201,6 +205,7 @@ function wake(){
  },task.end?7000:30000)
 }
 function setupRooms(){
+ reducedMotion.addEventListener('change',syncPrefs)
  for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{
   if(e.target.closest('[data-close]'))d.close()
   if(e.target===d){
@@ -331,7 +336,7 @@ function startEffects(){
   const dt=Math.min(75,ms-last)/1000,t=ms/1000
   last=ms
   g.clearRect(0,0,w,h)
-  if(!prefs.motion||prefs.mode==='live')return
+  if(!motionAllowed()||prefs.mode==='live')return
   x+=(px-x)*.08;y+=(py-y)*.08
   world.style.setProperty('--px',x+'px');world.style.setProperty('--py',y+'px')
   const inside=prefs.mode==='room',wide=w>h,weather=effect(),rain=weather==='rain'
