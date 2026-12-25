@@ -4,52 +4,138 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#11141c">
+  <link rel="preconnect" href="https://archive.org" crossorigin>
   <title>Elsewhere · Radio</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="backdrop" aria-hidden="true"><canvas id="atmosphere"></canvas></div>
+  <div id="backdrop" aria-hidden="true">
+    <canvas id="atmosphere"></canvas>
+    <div id="skyOverlay"></div>
+  </div>
+
   <header>
     <div class="wordmark">Elsewhere</div>
     <nav aria-label="Listening controls">
-      <button id="explore" data-icon="radio">Stations</button>
-      <button id="still" data-icon="moon" aria-pressed="false">Stillness</button>
-      <button id="focus" data-icon="clock"><span>Focus</span></button>
+      <button id="explore" data-icon="radio"><span>Stations</span><kbd aria-hidden="true">/</kbd></button>
+      <button id="still" data-icon="moon" aria-pressed="false"><span>Stillness</span><kbd aria-hidden="true">S</kbd></button>
+      <button id="focus" data-icon="clock"><span>Focus</span><kbd aria-hidden="true">F</kbd></button>
     </nav>
   </header>
 
   <main>
     <section id="quiet" aria-label="Stillness" hidden>
-      <div id="phase"></div>
-      <button id="time" aria-label="Open focus timer"></button>
-      <div id="purpose"></div>
-      <progress id="progress" max="1" value="0" aria-label="Session progress"></progress>
+      <div class="clock-halo" aria-hidden="true"></div>
+      <div class="clock-stage">
+        <svg id="timerRing" viewBox="0 0 260 260" aria-hidden="true">
+          <circle class="ring-track" cx="130" cy="130" r="120"/>
+          <circle class="ring-fill" id="ringFill" cx="130" cy="130" r="120"/>
+        </svg>
+        <div class="clock-core">
+          <div id="phase"></div>
+          <button id="time" aria-label="Open focus timer"></button>
+          <div id="purpose"></div>
+        </div>
+      </div>
+      <div class="progress-wrap" id="progressWrap" hidden>
+        <progress id="progress" max="1" value="0" aria-label="Session progress"></progress>
+        <span class="progress-dot" id="progressDot" aria-hidden="true"></span>
+      </div>
+      <div id="ambienceMeta"></div>
     </section>
+
+    <div id="stamp" role="status" aria-live="polite" hidden>
+      <div class="stamp-kicker">Session Complete</div>
+      <div class="stamp-title" id="stampTitle"></div>
+      <div class="stamp-meta" id="stampMeta"></div>
+      <button type="button" id="stampDismiss">Continue</button>
+    </div>
+
+    <div id="titleCard" aria-hidden="true" hidden>
+      <div id="titleCardName"></div>
+      <div id="titleCardSub"></div>
+    </div>
+
+    <div id="compareBar" role="region" aria-label="Scene comparison" hidden>
+      <div class="compare-top">
+        <button type="button" id="cmpPrev" aria-label="Previous scene">←</button>
+        <div class="compare-info">
+          <b id="cmpTitle"></b>
+          <span id="cmpNote"></span>
+        </div>
+        <button type="button" id="cmpNext" aria-label="Next scene">→</button>
+      </div>
+      <div class="compare-actions">
+        <button type="button" id="cmpStar" aria-pressed="false">★ Shortlist</button>
+        <button type="button" id="cmpHide" aria-pressed="false">Hide</button>
+        <button type="button" id="cmpClock" aria-pressed="false">Clock test</button>
+        <button type="button" id="cmpDone">Done</button>
+      </div>
+    </div>
   </main>
 
   <footer>
     <div id="status" role="status"></div>
+    <div id="dial" aria-hidden="true" hidden>
+      <div class="dial-head">
+        <span id="dialRoute"></span>
+        <span id="dialCoord"></span>
+      </div>
+      <div class="dial-scale">
+        <i id="dialNeedle"></i>
+      </div>
+    </div>
     <div id="player" role="group" aria-label="Radio controls">
-      <div id="levels" hidden>
+      <div id="levels" aria-hidden="true" data-open="false" hidden>
         <div class="transport">
           <button id="prev" data-icon="prev" aria-label="Previous station"></button>
           <div class="tuned"><b id="tunedName"></b><span id="location"></span></div>
           <button id="next" data-icon="next" aria-label="Next station"></button>
           <button id="like" data-icon="heart" aria-label="Save station"></button>
         </div>
+        <div id="trackSeekWrap" hidden>
+          <input id="trackSeek" type="range" min="0" max="100" value="0" aria-label="Track position">
+          <div class="seek-times"><span id="trackPos">00:00</span><span id="trackDur">00:00</span></div>
+        </div>
         <div class="mix">
           <button id="mute" data-icon="sound" aria-label="Mute radio"></button>
           <label for="level">Radio</label>
           <input id="level" type="range" min="0" max="100">
           <output for="level" id="percent"></output>
-          <button id="rainToggle" data-icon="rain" aria-label="Play rain" aria-pressed="false"></button>
-          <label for="rain">Rain</label>
-          <input id="rain" type="range" min="0" max="100" value="34">
-          <output for="rain" id="rainValue"></output>
+        </div>
+        <div class="section-rule"><span>Ambience</span></div>
+        <div id="soundscape"></div>
+        <div class="section-rule"><span>Atmosphere</span></div>
+        <div id="gradeModes" role="group" aria-label="Lighting mode">
+          <button type="button" data-grade="scene">Scene</button>
+          <button type="button" data-grade="sync">Sky Sync</button>
+          <button type="button" data-grade="dusk">Dusk</button>
+          <button type="button" data-grade="night">Night</button>
+        </div>
+        <div class="section-rule"><span>Weather</span></div>
+        <div id="weatherModes" role="group" aria-label="Weather overlay">
+          <button type="button" data-weather="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-weather="clear" aria-pressed="false">Clear</button>
+          <button type="button" data-weather="rain" aria-pressed="false">Rain</button>
+          <button type="button" data-weather="fog" aria-pressed="false">Fog</button>
+          <button type="button" data-weather="snow" aria-pressed="false">Snow</button>
+        </div>
+        <div class="section-rule"><span>Sleep timer</span><span id="sleepRead"></span></div>
+        <div class="mixer-bottom">
+          <div id="sleepModes" role="group" aria-label="Sleep timer">
+            <button type="button" data-sleep="0" aria-pressed="true">Off</button>
+            <button type="button" data-sleep="15" aria-pressed="false">15m</button>
+            <button type="button" data-sleep="30" aria-pressed="false">30m</button>
+            <button type="button" data-sleep="60" aria-pressed="false">60m</button>
+          </div>
+          <label class="autoskip-toggle" for="autoSkip">Auto-skip<input type="checkbox" id="autoSkip"></label>
+        </div>
+        <div class="mixer-meta-row">
+          <label class="autoskip-toggle" for="tactileClick">Tactile switch click<input type="checkbox" id="tactileClick"></label>
         </div>
       </div>
       <div id="capsule">
-        <button id="volume" data-icon="rain" aria-label="Radio and rain controls" aria-expanded="false" aria-controls="levels"></button>
+        <button id="volume" data-icon="rain" aria-label="Radio and ambience controls" aria-expanded="false" aria-controls="levels"></button>
         <button id="artName" aria-label="Choose illustration"></button>
         <span class="slash" aria-hidden="true">/</span>
         <button id="station" aria-label="Browse stations">
@@ -58,23 +144,106 @@
         </button>
         <button id="play" data-icon="play" aria-label="Play"></button>
       </div>
+      <div id="capsuleProgress" aria-hidden="true" hidden><i id="capsuleProgressFill"></i></div>
     </div>
     <div id="dots" role="group" aria-label="Illustrations"></div>
   </footer>
+
+  <aside id="spotifyDock" aria-label="Spotify player" hidden>
+    <div class="dock-head">
+      <b id="dockTitle">Spotify</b>
+      <div class="dock-tools">
+        <a id="dockOpen" target="_blank" rel="noopener" title="Open in Spotify">↗</a>
+        <button type="button" id="dockMin" aria-label="Minimize Spotify" title="Minimize">−</button>
+        <button type="button" id="dockClose" aria-label="Close Spotify" title="Close">×</button>
+      </div>
+    </div>
+    <div id="spotifyFrameHost"></div>
+  </aside>
+
   <dialog id="gallery" aria-labelledby="galleryTitle">
-    <div class="heading"><h2 id="galleryTitle">Illustrations</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <div class="heading">
+      <h2 id="galleryTitle">Illustrations</h2>
+      <div class="heading-tools">
+        <button type="button" id="startCompare" class="pill-action">Compare</button>
+        <button type="button" id="copyPicks" class="pill-action">Copy picks</button>
+        <button data-close data-icon="close" aria-label="Close"></button>
+      </div>
+    </div>
+    <div id="escapesBar" role="group" aria-label="Curated escape presets">
+      <button type="button" data-escape="study">Rainy Study</button>
+      <button type="button" data-escape="tokyo">Midnight Tokyo</button>
+      <button type="button" data-escape="train">Last Train Home</button>
+      <button type="button" data-escape="cafe">Corner Café</button>
+    </div>
+    <div id="galleryTabs" class="filters" role="group" aria-label="Collection filter">
+      <button type="button" data-gfilter="all" aria-pressed="true">All</button>
+      <button type="button" data-gfilter="shortlist" aria-pressed="false">Shortlist</button>
+      <button type="button" data-gfilter="original" aria-pressed="false">Originals</button>
+      <button type="button" data-gfilter="new" aria-pressed="false">New</button>
+      <button type="button" data-gfilter="hidden" aria-pressed="false">Hidden</button>
+      <span id="galleryCount"></span>
+    </div>
     <div id="prints"></div>
   </dialog>
 
   <dialog id="directory" aria-labelledby="directoryTitle">
-    <div class="heading"><h2 id="directoryTitle">Stations</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <div class="heading">
+      <h2 id="directoryTitle">Stations</h2>
+      <div class="heading-tools">
+        <button type="button" id="driftBtn" class="pill-action" title="Jump to a city currently in night or golden hour">Drift</button>
+        <div class="view-switch" role="group" aria-label="Directory view">
+          <button type="button" id="viewList" aria-pressed="true">List</button>
+          <button type="button" id="viewAtlas" aria-pressed="false">Atlas</button>
+          <button type="button" id="viewArchive" aria-pressed="false">Archive</button>
+          <button type="button" id="viewSpotify" aria-pressed="false">Spotify</button>
+        </div>
+        <button data-close data-icon="close" aria-label="Close"></button>
+      </div>
+    </div>
     <input type="search" id="search" autocomplete="off" placeholder="Station, city, country or genre" aria-label="Search stations" autofocus>
+    <div id="moods" class="mood-chips" role="group" aria-label="Mood filters">
+      <button type="button" data-mood="" aria-pressed="true">All</button>
+      <button type="button" data-mood="lofi" aria-pressed="false">Lofi</button>
+      <button type="button" data-mood="ambient" aria-pressed="false">Ambient</button>
+      <button type="button" data-mood="jazz" aria-pressed="false">Jazz</button>
+      <button type="button" data-mood="classical" aria-pressed="false">Classical</button>
+      <button type="button" data-mood="chill" aria-pressed="false">Chill</button>
+      <button type="button" data-mood="night" aria-pressed="false">Late Night</button>
+    </div>
     <div class="filters">
       <button id="all" aria-pressed="true">All stations</button>
       <button id="saved" aria-pressed="false" data-icon="heart">Saved</button>
       <span id="count" aria-live="polite"></span>
     </div>
     <div id="results"></div>
+    <div id="atlasWrap" hidden>
+      <canvas id="atlasCanvas" aria-label="World station atlas"></canvas>
+      <div id="atlasTip" hidden></div>
+    </div>
+    <div id="archiveWrap" hidden>
+      <form id="archiveForm" class="spotify-form">
+        <div class="spotify-form-row">
+          <input id="archiveQuery" type="search" autocomplete="off" placeholder="Search free music on Internet Archive…" aria-label="Search Internet Archive music">
+          <button type="submit" id="archiveGo">Search</button>
+        </div>
+      </form>
+      <div id="archivePresets" class="mood-chips" role="group" aria-label="Archive mood presets"></div>
+      <div id="archiveResults"></div>
+      <small class="spotify-note">Direct open-license MP3 playback via <a href="https://archive.org/" target="_blank" rel="noopener">Internet Archive</a>. Full volume, sleep timer &amp; auto-advance supported.</small>
+    </div>
+    <div id="spotifyWrap" hidden>
+      <form id="spotifyForm" class="spotify-form">
+        <input id="spotifyUrl" type="url" autocomplete="off" placeholder="Paste open.spotify.com/playlist/... or spotify:playlist:..." aria-label="Spotify playlist link">
+        <div class="spotify-form-row">
+          <input id="spotifyName" type="text" maxlength="48" autocomplete="off" placeholder="Label (optional, e.g. Late Night Lofi)" aria-label="Playlist label">
+          <button type="submit" id="spotifyAdd">Load</button>
+        </div>
+      </form>
+      <div id="spotifyError" class="spotify-error" role="alert" hidden></div>
+      <div id="spotifyList"></div>
+      <small class="spotify-note">Plays Spotify alongside Elsewhere's 4K scenes, rain &amp; focus timer. Full tracks require signing into Spotify in this browser.</small>
+    </div>
     <small>Directory by <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a> · Locations by <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</small>
   </dialog>
 
@@ -87,12 +256,22 @@
     <input id="intention" type="text" maxlength="90" placeholder="What are you working on?" aria-label="Focus intention">
     <label>Minutes<input type="number" min="1" max="240" id="minutes" inputmode="numeric"></label>
     <label>Automatic 5-minute break<input type="checkbox" id="autoBreak"></label>
+    <label>Completion chime<input type="checkbox" id="chimeEnabled"></label>
     <div class="actions"><button id="begin">Start focus</button><button id="reset">Reset</button></div>
+    <div id="historyWrap" hidden>
+      <div class="section-rule"><span>Recent sessions</span><span id="historyTotal"></span><button type="button" id="clearHistory">Clear</button></div>
+      <div id="focusHistory"></div>
+    </div>
   </dialog>
 
   <script src="data.js"></script>
+  <script src="solar.js"></script>
+  <script src="spotify.js"></script>
+  <script src="archive.js"></script>
   <script src="focus.js"></script>
+  <script src="atlas.js"></script>
   <script src="app.js"></script>
+  <script src="assets/soundscape.js"></script>
   <script src="assets/illustrations.js"></script>
   <script src="assets/atmosphere.js"></script>
 </body>

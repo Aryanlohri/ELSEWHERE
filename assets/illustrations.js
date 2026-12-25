@@ -1,85 +1,412 @@
 // A change of illustration never changes the station or focus session.
 const illustrations = [
-  {id:'ramen', title:'Midnight Ramen', rain:true},
-  {id:'train', title:'The Last Train'},
-  {id:'cloud', title:'Cloud Nine'},
-  {id:'library', title:'Moonlit Pages', rain:true}
+  {id:'ramen', title:'Midnight Ramen', subtitle:'Lanterns & Warm Rain', ext:'webp', group:'original', res:'4K', rain:true, layers:['rain','street','vinyl'], fallbackWarm:'#ffd0af'},
+  {id:'train', title:'The Last Train', subtitle:'Coastline After Dusk', ext:'webp', group:'original', res:'4K', layers:['rail','rain','rumble'], fallbackWarm:'#c8deff'},
+  {id:'cloud', title:'Cloud Nine', subtitle:'Golden Sky Drift', ext:'webp', group:'original', res:'4K', layers:['wind','birds','vinyl'], fallbackWarm:'#ffd4ce'},
+  {id:'library', title:'Moonlit Pages', subtitle:'Hearth, Brass & Rain', ext:'webp', group:'original', res:'4K', rain:true, layers:['fire','rain','wind'], fallbackWarm:'#ffdb9b'},
+  {id:'tower', title:'Tokyo Rain', subtitle:'High-Rise Glass & Fire', ext:'webp', group:'original', res:'4K', rain:true, focalX:.72, layers:['rain','fire','vinyl'], fallbackWarm:'#c8deff'},
+  {id:'waters', title:'Still Waters', subtitle:'Blue Hour Reflection', ext:'webp', group:'original', res:'4K', focalX:.69, layers:['water','insects','wind'], fallbackWarm:'#b9dcff'},
+  {id:'skyline', title:'Midnight Skyline', subtitle:'Live Cityscape · Rain & Trains', group:'original', res:'Live', rain:true, procedural:true, layers:['rain','street','vinyl'], fallbackWarm:'#ffd1a6'},
+  // Refined 4K additions & HD replacements.
+  {id:'cornercafe', title:'Rainy Corner Café', subtitle:'Emerald Stone & Amber Rain', ext:'webp', group:'new', res:'4K', rain:true, layers:['rain','cafe','vinyl'], fallbackWarm:'#ffd099', note:'HD replacement · Refined 4K'},
+  {id:'backstreet', title:'Lantern Alley', subtitle:'Misty Kyoto Machiya Lane', ext:'webp', group:'new', res:'4K', rain:true, layers:['rain','street','wind'], fallbackWarm:'#ffb88a', note:'HD replacement · Refined 4K'},
+  {id:'konbini', title:'Konbini Rain', subtitle:'Glowing Vending Machines', ext:'webp', group:'new', res:'4K', rain:true, layers:['rain','street','vinyl'], fallbackWarm:'#ffc48e', note:'Letterbox trimmed · Refined 4K'},
+  {id:'nightdrive', title:'Night Drive', subtitle:'Quiet Alley & Tail-Lights', ext:'webp', group:'new', res:'4K', layers:['car','insects','vinyl'], fallbackWarm:'#b5caff', note:'Calm anime sky · Refined 4K'},
+  {id:'neonalley', title:'Neon Alley', subtitle:'Hong Kong Midnight Rain', ext:'webp', group:'new', res:'4K', rain:true, focalX:.52, layers:['rain','street','vinyl'], fallbackWarm:'#ff9ec0', note:'Corner logo trimmed · 4K'},
+  {id:'cyberyard', title:'Wash & Run', subtitle:'Industrial Neon Yard', ext:'webp', group:'new', res:'4K', warn:true, rain:true, layers:['rain','street','rumble'], fallbackWarm:'#8cd8ff', note:'Busy billboard text behind clock'}
 ]
+
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const motionAllowed = () => !reducedMotion.matches
-const rainAudio = new Audio()
-rainAudio.loop = true
-rainAudio.preload = 'none'
-rainAudio.src = 'assets/rain.wav'
 let visibleArt, pending, loadId = 0
 let raining = false
-const effect = () => raining || visibleArt?.rain ? 'rain' : 'clear'
+let titleCardTimer = 0
+let artFadeStart = 0
+let firstLoadDone = false
+let galleryFilter = 'all'
+let compareMode = false
+let compareClockForced = false
+let savedStillBeforeCompare = null
 
-function showRain() {
-  const volume = Number($('rain').value)
-  rainAudio.volume = Math.pow(volume/100, 1.4)
-  $('rain').style.setProperty('--fill',volume+'%')
-  $('rainValue').value = volume + '%'
-  $('rainToggle').ariaPressed = String(raining)
-  $('rainToggle').title = $('rainToggle').ariaLabel = raining ? 'Stop rain' : 'Play rain'
-  $('volume').classList.toggle('wet',raining)
-  $('volume').innerHTML = icon(raining || visibleArt?.rain ? 'rain' : 'sound')
-  save('rainVolume',volume)
+// Curation state persisted in localStorage: shortlist (starred) & hidden scenes.
+const curation = read('curatedScenes', {shortlist:[], hidden:[]})
+const shortlistSet = new Set(curation.shortlist || [])
+const hiddenSet = new Set(curation.hidden || [])
+function saveCuration() {
+  save('curatedScenes', {shortlist:[...shortlistSet], hidden:[...hiddenSet]})
+}
+
+let weatherMode = read('weatherMode', 'auto')
+const effect = () => {
+  if (weatherMode && weatherMode !== 'auto') return weatherMode
+  return raining || visibleArt?.rain ? 'rain' : 'clear'
+}
+
+function updateFavicon(color, playing) {
+  let link = $('favicon')
+  if (!link) {
+    link = document.createElement('link')
+    link.id = 'favicon'
+    link.rel = 'icon'
+    document.head.append(link)
+  }
+  const safe = encodeURIComponent(color || '#ffd0af')
+  const core = playing ? '%23fffaf2' : safe
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%230b0f1c'/><circle cx='16' cy='16' r='11' fill='${safe}' opacity='0.28'/><circle cx='16' cy='16' r='${playing ? 6 : 4.5}' fill='${core}'/></svg>`
+  link.href = 'data:image/svg+xml,' + svg
+}
+const activeDeck = () => {
+  const list = illustrations.filter(a => !hiddenSet.has(a.id))
+  return list.length ? list : illustrations
 }
 
 function setRain(on) {
-  raining = on
-  if (on) {
-    if (+$('rain').value === 0) $('rain').value = 34
-    rainAudio.play().catch(e => {
-      if (e.name === 'AbortError' || !raining) return
-      raining = false
-      showRain()
-      announce('Rain unavailable')
-    })
-  } else rainAudio.pause()
-  showRain()
-  wake()
+  if (typeof setChannelPlaying === 'function') setChannelPlaying('rain', on)
 }
-$('rain').value = read('rainVolume',34)
-$('rain').oninput = () => setRain(+$('rain').value > 0)
-$('rainToggle').onclick = () => setRain(!raining)
-showRain()
+
+function showRain() {
+  if (typeof syncSoundscapeUI === 'function') syncSoundscapeUI()
+}
+
+function hexToRgb(hex) {
+  const clean = hex.replace('#', '')
+  const n = parseInt(clean, 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
+function applyPalette(p) {
+  const style = document.documentElement.style
+  style.setProperty('--warm', p.warm)
+  style.setProperty('--glass-tint', p.glassTint)
+  style.setProperty('--glass-deep', p.glassDeep)
+  style.setProperty('--edge-tint', p.edgeTint)
+  style.setProperty('--glow', p.glow)
+  document.body.dataset.tone = p.bright ? 'bright' : 'dark'
+  updateFavicon(p.warm, document.body.dataset.state === 'playing')
+}
+
+function extractPalette(image, fallbackWarm = '#ffd0af') {
+  try {
+    const c = document.createElement('canvas')
+    c.width = 48
+    c.height = 27
+    const g = c.getContext('2d', {willReadFrequently:true})
+    g.drawImage(image, 0, 0, 48, 27)
+    const data = g.getImageData(0, 0, 48, 27).data
+    let rSum = 0, gSum = 0, bSum = 0, count = 0
+    let topLuma = 0, topCount = 0
+    let bestSat = -1, wr = 255, wg = 208, wb = 175
+    for (let y = 0; y < 27; y++) {
+      for (let x = 0; x < 48; x++) {
+        const i = (y * 48 + x) * 4
+        const r = data[i], gr = data[i+1], b = data[i+2]
+        const max = Math.max(r, gr, b), min = Math.min(r, gr, b)
+        const luma = 0.2126 * r + 0.7152 * gr + 0.0722 * b
+        if (y < 7) { topLuma += luma; topCount++ }
+        rSum += r; gSum += gr; bSum += b; count++
+        if (max > 95 && max < 252) {
+          const sat = (max - min) / (max + 1)
+          const score = sat * (0.55 + luma / 420)
+          if (score > bestSat) { bestSat = score; wr = r; wg = gr; wb = b }
+        }
+      }
+    }
+    const ar = Math.round(rSum / count), ag = Math.round(gSum / count), ab = Math.round(bSum / count)
+    const lr = Math.round(wr * 0.56 + 255 * 0.44)
+    const lg = Math.round(wg * 0.56 + 245 * 0.44)
+    const lb = Math.round(wb * 0.56 + 235 * 0.44)
+    const dr = Math.round(ar * 0.22 + 12), dg = Math.round(ag * 0.22 + 14), db = Math.round(ab * 0.22 + 22)
+    return {
+      warm: `rgb(${lr},${lg},${lb})`,
+      glassTint: `rgba(${Math.round(ar*0.35+20)},${Math.round(ag*0.32+20)},${Math.round(ab*0.38+28)},0.66)`,
+      glassDeep: `rgba(${dr},${dg},${db},0.82)`,
+      edgeTint: `rgba(${lr},${lg},${lb},0.28)`,
+      glow: `rgba(${lr},${lg},${lb},0.26)`,
+      bright: (topLuma / Math.max(1, topCount)) > 96
+    }
+  } catch {
+    const [r, g, b] = hexToRgb(fallbackWarm)
+    return {
+      warm: fallbackWarm,
+      glassTint: 'rgba(22,22,30,0.68)',
+      glassDeep: 'rgba(11,14,22,0.84)',
+      edgeTint: `rgba(${r},${g},${b},0.28)`,
+      glow: `rgba(${r},${g},${b},0.24)`,
+      bright: false
+    }
+  }
+}
+
+function revealTitleCard(art) {
+  const card = $('titleCard')
+  if (!card || !firstLoadDone || !motionAllowed() || compareMode) return
+  clearTimeout(titleCardTimer)
+  $('titleCardName').textContent = art.title
+  $('titleCardSub').textContent = art.subtitle || ''
+  card.hidden = false
+  card.classList.remove('show')
+  void card.offsetWidth
+  card.classList.add('show')
+  titleCardTimer = setTimeout(() => {
+    card.classList.remove('show')
+    titleCardTimer = setTimeout(() => { card.hidden = true }, 750)
+  }, 2400)
+}
+
+function artMatchesFilter(art, filterName) {
+  if (filterName === 'shortlist') return shortlistSet.has(art.id)
+  if (filterName === 'original') return art.group === 'original'
+  if (filterName === 'new') return art.group === 'new'
+  if (filterName === 'hidden') return hiddenSet.has(art.id)
+  return true
+}
+
+function renderDots() {
+  const host = $('dots')
+  host.replaceChildren()
+  for (const art of activeDeck()) {
+    const dot = document.createElement('button')
+    dot.title = dot.ariaLabel = art.title
+    dot.ariaPressed = String(art === pending || art.id === visibleArt?.id)
+    dot.onclick = () => displayArt(art)
+    host.append(dot)
+  }
+}
+
+function updateCompareBar() {
+  const bar = $('compareBar')
+  if (!bar || !compareMode) return
+  const art = pending || visibleArt
+  if (!art) return
+  const list = compareList()
+  const idx = list.findIndex(a => a.id === art.id)
+  $('cmpTitle').textContent = art.title + ' (' + (idx >= 0 ? idx + 1 : 1) + '/' + list.length + ')'
+  $('cmpNote').textContent = [art.res, art.note || art.subtitle].filter(Boolean).join(' · ')
+  const starred = shortlistSet.has(art.id)
+  const hidden = hiddenSet.has(art.id)
+  $('cmpStar').ariaPressed = String(starred)
+  $('cmpStar').textContent = starred ? '★ Shortlisted' : '☆ Shortlist'
+  $('cmpHide').ariaPressed = String(hidden)
+  $('cmpHide').textContent = hidden ? 'Hidden' : 'Hide'
+  $('cmpClock').ariaPressed = String(compareClockForced)
+}
+
+function compareList() {
+  const list = illustrations.filter(a => artMatchesFilter(a, galleryFilter))
+  return list.length ? list : illustrations
+}
+
+function renderGalleryTiles() {
+  const host = $('prints')
+  if (!host) return
+  host.replaceChildren()
+  const visible = illustrations.filter(a => artMatchesFilter(a, galleryFilter))
+  if ($('galleryCount')) {
+    $('galleryCount').textContent = visible.length + ' · ' + shortlistSet.size + ' starred'
+  }
+  if (!visible.length) {
+    const msg = document.createElement('div')
+    msg.className = 'empty-msg gallery-empty'
+    msg.textContent = galleryFilter === 'shortlist'
+      ? 'Click ★ on any tile to shortlist your favourites.'
+      : galleryFilter === 'hidden'
+        ? 'No hidden scenes yet.'
+        : 'No matching scenes.'
+    host.append(msg)
+    return
+  }
+  for (const art of visible) {
+    const wrap = document.createElement('div')
+    wrap.className = 'tile-wrap'
+    wrap.dataset.hidden = String(hiddenSet.has(art.id))
+
+    const tile = document.createElement('button')
+    tile.type = 'button'
+    tile.className = 'tile-btn'
+    tile.dataset.art = art.id
+    tile.ariaPressed = String(art === pending || art.id === visibleArt?.id)
+
+    if (art.procedural) {
+      const thumb = document.createElement('canvas')
+      thumb.width = 480
+      thumb.height = 270
+      thumb.className = 'tile-art'
+      thumb.setAttribute('aria-hidden', 'true')
+      thumb.dataset.procedural = art.id
+      tile.append(thumb)
+    } else {
+      const preview = new Image()
+      preview.alt = ''
+      preview.loading = 'lazy'
+      preview.src = 'assets/' + art.id + '.' + (art.ext || 'png')
+      preview.className = 'tile-art'
+      tile.append(preview)
+    }
+
+    const badges = document.createElement('div')
+    badges.className = 'tile-badges'
+    const resBadge = document.createElement('i')
+    resBadge.className = 'tile-badge' + (art.warn ? ' warn' : '')
+    resBadge.textContent = art.res || (art.procedural ? 'Live' : 'HD')
+    badges.append(resBadge)
+    if (art.rain && !art.procedural) {
+      const rainBadge = document.createElement('i')
+      rainBadge.className = 'tile-badge'
+      rainBadge.textContent = 'Rain'
+      badges.append(rainBadge)
+    }
+
+    const meta = document.createElement('div')
+    meta.className = 'tile-meta'
+    const title = document.createElement('span')
+    title.textContent = art.title
+    const sub = document.createElement('small')
+    sub.textContent = art.note || art.subtitle || ''
+    meta.append(title, sub)
+    tile.append(badges, meta)
+
+    tile.onpointermove = e => {
+      if (!motionAllowed()) return
+      const r = tile.getBoundingClientRect()
+      const nx = (e.clientX - r.left) / r.width - 0.5
+      const ny = (e.clientY - r.top) / r.height - 0.5
+      tile.style.setProperty('--rx', (-ny * 5).toFixed(2) + 'deg')
+      tile.style.setProperty('--ry', (nx * 6).toFixed(2) + 'deg')
+      tile.style.setProperty('--sx', ((nx + 0.5) * 100).toFixed(1) + '%')
+      tile.style.setProperty('--sy', ((ny + 0.5) * 100).toFixed(1) + '%')
+    }
+    tile.onpointerleave = () => {
+      tile.style.setProperty('--rx', '0deg')
+      tile.style.setProperty('--ry', '0deg')
+    }
+    tile.onclick = () => {
+      $('gallery').close()
+      displayArt(art)
+    }
+
+    // Discreet curation actions: Star (Shortlist) & Eye (Hide from dots/swipe).
+    const tools = document.createElement('div')
+    tools.className = 'tile-tools'
+    const starBtn = document.createElement('button')
+    starBtn.type = 'button'
+    starBtn.className = 'tile-tool'
+    const isStar = shortlistSet.has(art.id)
+    starBtn.ariaPressed = String(isStar)
+    starBtn.title = isStar ? 'Remove from shortlist' : 'Shortlist scene'
+    starBtn.ariaLabel = starBtn.title
+    starBtn.textContent = isStar ? '★' : '☆'
+    starBtn.onclick = e => {
+      e.stopPropagation()
+      if (shortlistSet.has(art.id)) shortlistSet.delete(art.id)
+      else { shortlistSet.add(art.id); hiddenSet.delete(art.id) }
+      saveCuration()
+      renderDots()
+      renderGalleryTiles()
+      if (typeof renderProceduralThumbnails === 'function') renderProceduralThumbnails()
+    }
+
+    const hideBtn = document.createElement('button')
+    hideBtn.type = 'button'
+    hideBtn.className = 'tile-tool'
+    const isHidden = hiddenSet.has(art.id)
+    hideBtn.ariaPressed = String(isHidden)
+    hideBtn.title = isHidden ? 'Restore to rotation' : 'Hide from rotation'
+    hideBtn.ariaLabel = hideBtn.title
+    hideBtn.textContent = isHidden ? '↺' : '×'
+    hideBtn.onclick = e => {
+      e.stopPropagation()
+      if (hiddenSet.has(art.id)) hiddenSet.delete(art.id)
+      else { hiddenSet.add(art.id); shortlistSet.delete(art.id) }
+      saveCuration()
+      renderDots()
+      renderGalleryTiles()
+      if (typeof renderProceduralThumbnails === 'function') renderProceduralThumbnails()
+    }
+    tools.append(starBtn, hideBtn)
+
+    wrap.append(tile, tools)
+    host.append(wrap)
+  }
+  if (typeof renderProceduralThumbnails === 'function') renderProceduralThumbnails()
+}
 
 async function displayArt(art) {
   if (art === pending) return
   pending = art
   const id = ++loadId
-  const image = new Image()
-  image.alt = ''
-  image.src = 'assets/' + art.id + '.png'
-  try { await image.decode() }
-  catch {
-    if (id === loadId) {
-      pending = null
-      announce('Illustration unavailable · Try another')
+  const prevLayers = visibleArt?.layers
+
+  let image = null
+  let naturalWidth = 1600
+  let naturalHeight = 900
+
+  if (!art.procedural) {
+    image = new Image()
+    image.alt = ''
+    image.style.objectPosition = (art.focalX ?? .5) * 100 + '% 50%'
+    image.src = 'assets/' + art.id + '.' + (art.ext || 'png')
+    try { await image.decode() }
+    catch {
+      if (id === loadId) {
+        pending = null
+        announce('Illustration unavailable · Try another')
+      }
+      return
     }
-    return
+    if (id !== loadId) return
+    naturalWidth = image.naturalWidth
+    naturalHeight = image.naturalHeight
   }
-  if (id !== loadId) return
+
   const previous = $('backdrop').querySelector('img:last-of-type')
-  $('backdrop').insertBefore(image,$('atmosphere'))
-  visibleArt = art
+  if (image) {
+    $('backdrop').insertBefore(image, $('atmosphere'))
+  }
+  visibleArt = {...art, width:900 * naturalWidth / naturalHeight}
+  artFadeStart = performance.now()
+  if (typeof resetArtParallax === 'function') resetArtParallax()
+
+  const palette = image
+    ? extractPalette(image, art.fallbackWarm)
+    : {
+        warm: '#ffd1a6',
+        glassTint: 'rgba(18,21,36,0.68)',
+        glassDeep: 'rgba(9,12,24,0.84)',
+        edgeTint: 'rgba(255,209,166,0.30)',
+        glow: 'rgba(170,205,255,0.26)',
+        bright: false
+      }
+  applyPalette(palette)
+
   $('artName').textContent = art.title
   $('artName').ariaLabel = art.title + ' · Choose illustration'
   $('artName').title = 'Choose illustration'
   document.body.dataset.art = art.id
-  for (const group of [$('dots'),$('prints')]) {
-    for (const [i,button] of [...group.children].entries()) {
-      button.ariaPressed = String(illustrations[i] === art)
-    }
+
+  renderDots()
+  if ($('gallery').open) renderGalleryTiles()
+  updateCompareBar()
+
+  if (typeof crossfadeSceneSoundscape === 'function') {
+    crossfadeSceneSoundscape(prevLayers, art.layers)
+  } else {
+    showRain()
   }
-  showRain()
-  save('illustration',art.id)
+  save('illustration', art.id)
+  if (firstLoadDone && typeof playTactileClick === 'function') playTactileClick()
+  if (typeof syncMediaSession === 'function') syncMediaSession()
+  revealTitleCard(art)
+  firstLoadDone = true
+
   if (previous) {
-    if (motionAllowed()) {
-      const animation = image.animate([{opacity:0},{opacity:1}],{
-        duration:1450,easing:'cubic-bezier(.45,0,.18,1)'
+    if (image && motionAllowed()) {
+      const animation = image.animate([{opacity:0},{opacity:1}], {
+        duration:1350, easing:'cubic-bezier(.45,0,.18,1)'
+      })
+      await animation.finished.catch(()=>{})
+    } else if (!image && motionAllowed()) {
+      const animation = previous.animate([{opacity:1},{opacity:0}], {
+        duration:1100, easing:'cubic-bezier(.45,0,.18,1)'
       })
       await animation.finished.catch(()=>{})
     }
@@ -87,38 +414,114 @@ async function displayArt(art) {
   }
 }
 
-for (const art of illustrations) {
-  const dot = document.createElement('button')
-  dot.title = dot.ariaLabel = art.title
-  dot.onclick = () => displayArt(art)
-  $('dots').append(dot)
-  const tile = document.createElement('button')
-  const preview = new Image()
-  preview.alt = ''
-  preview.loading = 'lazy'
-  preview.src = 'assets/' + art.id + '.png'
-  const title = document.createElement('span')
-  title.textContent = art.title
-  tile.append(preview,title)
-  tile.onclick = () => {
-    $('gallery').close()
-    displayArt(art)
+// Gallery collection tabs & compare controls.
+for (const tab of document.querySelectorAll('[data-gfilter]')) {
+  tab.onclick = () => {
+    galleryFilter = tab.dataset.gfilter
+    for (const t of document.querySelectorAll('[data-gfilter]')) t.ariaPressed = String(t === tab)
+    renderGalleryTiles()
   }
-  $('prints').append(tile)
 }
-$('artName').onclick = () => $('gallery').showModal()
-const initial = read('illustration', read('roomSettings',{}).art)
+
+function exitCompare() {
+  compareMode = false
+  document.body.classList.remove('comparing')
+  $('compareBar').hidden = true
+  if (savedStillBeforeCompare !== null && compareClockForced) {
+    setStillness(savedStillBeforeCompare)
+  }
+  compareClockForced = false
+  savedStillBeforeCompare = null
+}
+
+function stepCompare(delta) {
+  const list = compareList()
+  const idx = list.findIndex(a => a.id === (pending?.id || visibleArt?.id))
+  const next = list[((idx < 0 ? 0 : idx) + delta + list.length) % list.length]
+  displayArt(next)
+}
+
+$('startCompare').onclick = () => {
+  const list = compareList()
+  savedStillBeforeCompare = !$('quiet').hidden
+  compareMode = true
+  compareClockForced = false
+  document.body.classList.add('comparing')
+  $('gallery').close()
+  $('compareBar').hidden = false
+  const currentArt = pending || visibleArt
+  if (!list.some(a => a.id === currentArt?.id)) displayArt(list[0])
+  updateCompareBar()
+}
+$('cmpPrev').onclick = () => stepCompare(-1)
+$('cmpNext').onclick = () => stepCompare(1)
+$('cmpDone').onclick = exitCompare
+$('cmpClock').onclick = () => {
+  compareClockForced = !compareClockForced
+  setStillness(compareClockForced ? true : (savedStillBeforeCompare ?? false))
+  updateCompareBar()
+}
+$('cmpStar').onclick = () => {
+  const art = pending || visibleArt
+  if (!art) return
+  if (shortlistSet.has(art.id)) shortlistSet.delete(art.id)
+  else { shortlistSet.add(art.id); hiddenSet.delete(art.id) }
+  saveCuration()
+  renderDots()
+  updateCompareBar()
+}
+$('cmpHide').onclick = () => {
+  const art = pending || visibleArt
+  if (!art) return
+  if (hiddenSet.has(art.id)) hiddenSet.delete(art.id)
+  else { hiddenSet.add(art.id); shortlistSet.delete(art.id) }
+  saveCuration()
+  renderDots()
+  updateCompareBar()
+}
+$('copyPicks').onclick = async () => {
+  const starred = illustrations.filter(a => shortlistSet.has(a.id)).map(a => a.title + ' (' + a.id + ')')
+  const hidden = illustrations.filter(a => hiddenSet.has(a.id)).map(a => a.title + ' (' + a.id + ')')
+  const kept = illustrations.filter(a => !hiddenSet.has(a.id) && !shortlistSet.has(a.id)).map(a => a.title + ' (' + a.id + ')')
+  const text = [
+    'Elsewhere Scene Picks:',
+    'Shortlist: ' + (starred.join(', ') || 'none'),
+    'Active: ' + (kept.join(', ') || 'none'),
+    'Hidden: ' + (hidden.join(', ') || 'none')
+  ].join('\n')
+  try {
+    await navigator.clipboard.writeText(text)
+    announce('Copied scene picks')
+  } catch {
+    announce(starred.length ? 'Shortlisted: ' + starred.length : 'Unable to copy')
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (!compareMode || document.querySelector('dialog[open]')) return
+  if (e.key === 'Escape') { e.preventDefault(); exitCompare() }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); stepCompare(1) }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); stepCompare(-1) }
+}, true)
+
+$('artName').onclick = () => {
+  renderGalleryTiles()
+  $('gallery').showModal()
+}
+if (typeof renderSoundscapeControls === 'function') renderSoundscapeControls()
+const initial = read('illustration', read('roomSettings', {}).art)
 displayArt(illustrations.find(art => art.id === initial) || illustrations[0])
 
 let swipe
-document.addEventListener('touchstart',e=>{
-  swipe = e.touches.length===1 && !e.target.closest('header,footer,dialog,button') ? e.touches[0] : null
-},{passive:true})
-document.addEventListener('touchend',e=>{
+document.addEventListener('touchstart', e => {
+  swipe = e.touches.length === 1 && !e.target.closest('header,footer,dialog,button,#compareBar') ? e.touches[0] : null
+}, {passive:true})
+document.addEventListener('touchend', e => {
   if (!swipe) return
-  const point = e.changedTouches[0], dx = point.clientX-swipe.clientX, dy = point.clientY-swipe.clientY
+  const point = e.changedTouches[0], dx = point.clientX - swipe.clientX, dy = point.clientY - swipe.clientY
   swipe = null
-  if (Math.abs(dx) < Math.max(65, Math.abs(dy)*1.8)) return
-  const index = illustrations.indexOf(pending) + (dx<0 ? 1 : -1)
-  displayArt(illustrations[(index+illustrations.length)%illustrations.length])
-},{passive:true})
+  if (Math.abs(dx) < Math.max(65, Math.abs(dy) * 1.8)) return
+  const deck = activeDeck()
+  const index = deck.indexOf(pending) + (dx < 0 ? 1 : -1)
+  displayArt(deck[(index + deck.length) % deck.length])
+}, {passive:true})

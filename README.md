@@ -12,7 +12,7 @@ With Node.js installed, double-click **Play Elsewhere.cmd** on Windows or run `n
 
 - Press play or select **Stations** to search by station, city, country or genre. Select the station name in the player to open the same directory.
 - The leftmost icon on the player opens the sound controls. Save the current station with the heart, move between results or adjust radio and rain separately. The rain button can play the local rain loop on its own.
-- Select the illustration name to see all four backgrounds. Use the dots or swipe across the artwork to switch without changing the station. The animation follows your device’s reduced motion preference.
+- Select the illustration name to see all six backgrounds. Tokyo Rain and Still Waters use the supplied 2880 × 1800 wallpapers ([e8r1ew](https://wallhaven.cc/w/e8r1ew) and [po5x6e](https://wallhaven.cc/w/po5x6e)). Use the dots or swipe across the artwork to switch without changing the station. The animation follows your device’s reduced motion preference.
 
 ## Stillness and Focus
 

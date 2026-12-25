@@ -9,7 +9,17 @@ const paths = {
   heart:'M12 21 3.5 12C-2 5 7 0 12 6 17 0 26 5 20.5 12Z',
   sound:'M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14',
   silent:'M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6-6 6',
-  close:'M5 5l14 14M19 5 5 19'
+  close:'M5 5l14 14M19 5 5 19',
+  city:'M4 21V9l5-3v15m0-10 6-4v14m0-11 5-3v14M2 21h20',
+  disc:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+  train:'M6 4h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2ZM4 11h16M8 18l-2 3m10-3 2 3',
+  wave:'M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0',
+  wind:'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7',
+  feather:'M20 4c-5 0-9 3-11 8l-5 8 8-5c5-2 8-6 8-11Z',
+  flame:'M12 2c2 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-4 2.5-6 0 2 1 3 1 3 1-2 1.5-4.5 1.5-7Z',
+  drop:'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z',
+  spark:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z',
+  cup:'M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm12 1h2a2 2 0 0 1 0 4h-2'
 }
 function icon(name) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[name] + '"/></svg>'
@@ -25,7 +35,7 @@ function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)) } catch { announce('Unable to save on this device') }
 }
 
-let notice, idle
+let notice, idle, levelsCloseTimer, dialTimer
 function announce(message) {
   clearTimeout(notice)
   $('status').textContent = message
@@ -36,18 +46,19 @@ function wake() {
   clearTimeout(idle)
   if (!document.body.classList.contains('still') && !active && !$('volume').classList.contains('wet')) return
   idle = setTimeout(() => {
-    if (!document.querySelector('dialog[open], :focus-visible') && $('levels').hidden) {
+    if (!document.querySelector('dialog[open], :focus-visible') && $('levels').dataset.open !== 'true') {
       document.body.classList.add('idle')
     }
   }, document.body.classList.contains('still') ? 4500 : 22000)
 }
-function setStillness(active) {
-  document.body.classList.toggle('still', active)
-  $('still').ariaPressed = String(active)
-  $('still').title = active ? 'Leave Stillness' : 'Enter Stillness'
+function setStillness(on) {
+  document.body.classList.toggle('still', on)
+  $('still').ariaPressed = String(on)
+  $('still').title = on ? 'Leave Stillness' : 'Enter Stillness'
   volumePanel(false)
-  $('quiet').hidden = !active
-  save('stillness', active)
+  $('quiet').hidden = !on
+  if (on && typeof updateAmbienceMeta === 'function') updateAmbienceMeta()
+  save('stillness', on)
   wake()
 }
 $('still').onclick = () => setStillness($('quiet').hidden)
@@ -73,32 +84,200 @@ const favorites = new Set(read('drift', []))
 const level = $('level')
 level.value = read('volume', read('roomSettings', {}).volume ?? 65)
 let muted = false, active, retiring, timeout, transition
+let skipStreak = 0, autoSkipTimer = 0
+let autoSkipEnabled = read('autoSkip', true)
+let sleepEnd = 0, sleepInterval = 0
+const SLEEP_FADE_MS = 20000
+
+// Media Session API: OS lock-screen & hardware media key support.
+function syncMediaSession() {
+  if (!('mediaSession' in navigator) || !current) return
+  try {
+    const art = typeof visibleArt !== 'undefined' && visibleArt && !visibleArt.procedural
+      ? [{src: location.origin + '/assets/' + visibleArt.id + '.' + (visibleArt.ext || 'webp'), sizes:'3840x2160', type:'image/' + (visibleArt.ext === 'png' ? 'png' : 'webp')}]
+      : []
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: current.name,
+      artist: [current.city, current.country].filter(Boolean).join(', ') || 'World Radio',
+      album: 'Elsewhere' + (typeof visibleArt !== 'undefined' && visibleArt ? ' · ' + visibleArt.title : ''),
+      artwork: art
+    })
+    navigator.mediaSession.playbackState = active ? 'playing' : 'paused'
+    navigator.mediaSession.setActionHandler('play', () => { if (!active) start() })
+    navigator.mediaSession.setActionHandler('pause', () => { if (active) stop() })
+    navigator.mediaSession.setActionHandler('previoustrack', () => step(-1))
+    navigator.mediaSession.setActionHandler('nexttrack', () => step(1))
+  } catch {}
+}
+
+// Sleep timer with gentle 20s fade-out across radio + ambient layers.
+function currentSleepFade() {
+  if (!sleepEnd) return 1
+  const left = sleepEnd - Date.now()
+  if (left <= 0) return 0
+  if (left >= SLEEP_FADE_MS) return 1
+  return left / SLEEP_FADE_MS
+}
+
+function updateSleepUI() {
+  const readEl = $('sleepRead')
+  if (readEl) {
+    if (!sleepEnd) readEl.textContent = ''
+    else {
+      const secs = Math.max(0, Math.ceil((sleepEnd - Date.now()) / 1000))
+      const mins = Math.ceil(secs / 60)
+      readEl.textContent = secs <= 60 ? secs + 's left' : mins + 'm left'
+    }
+  }
+}
+
+function setSleepTimer(minutes) {
+  clearInterval(sleepInterval)
+  for (const btn of document.querySelectorAll('[data-sleep]')) {
+    btn.ariaPressed = String(+btn.dataset.sleep === minutes)
+  }
+  if (!minutes) {
+    sleepEnd = 0
+    if (active) active.volume = level.value / 100
+    if (typeof setAmbientFadeScale === 'function') setAmbientFadeScale(1)
+    updateSleepUI()
+    return
+  }
+  sleepEnd = Date.now() + minutes * 60000
+  updateSleepUI()
+  announce('Sleep timer · ' + minutes + ' min')
+  sleepInterval = setInterval(() => {
+    const left = sleepEnd - Date.now()
+    if (left <= 0) {
+      sleepEnd = 0
+      clearInterval(sleepInterval)
+      for (const btn of document.querySelectorAll('[data-sleep]')) {
+        btn.ariaPressed = String(+btn.dataset.sleep === 0)
+      }
+      stop('paused')
+      if (typeof stopAllAmbience === 'function') stopAllAmbience()
+      updateSleepUI()
+      announce('Sleep timer ended · Good night')
+      return
+    }
+    const scale = currentSleepFade()
+    if (active) active.volume = (level.value / 100) * scale
+    if (typeof setAmbientFadeScale === 'function') setAmbientFadeScale(scale)
+    updateSleepUI()
+  }, 500)
+}
+for (const btn of document.querySelectorAll('[data-sleep]')) {
+  btn.onclick = () => setSleepTimer(+btn.dataset.sleep)
+}
+if ($('autoSkip')) {
+  $('autoSkip').checked = autoSkipEnabled
+  $('autoSkip').onchange = () => {
+    autoSkipEnabled = $('autoSkip').checked
+    save('autoSkip', autoSkipEnabled)
+  }
+}
+
+// Lighting / solar grade mode ('scene' | 'sync' | 'dusk' | 'night').
+let gradeMode = read('gradeMode', 'scene')
+function applySkyGrade() {
+  const overlay = $('skyOverlay')
+  if (overlay && typeof moodGradeOverlay === 'function' && current) {
+    const bg = moodGradeOverlay(gradeMode, current.y, current.x)
+    overlay.style.background = bg === 'none' ? 'transparent' : bg
+    overlay.style.opacity = bg === 'none' ? '0' : '1'
+  }
+  for (const btn of document.querySelectorAll('[data-grade]')) {
+    btn.ariaPressed = String(btn.dataset.grade === gradeMode)
+  }
+  document.body.dataset.grade = gradeMode
+}
+for (const btn of document.querySelectorAll('[data-grade]')) {
+  btn.onclick = () => {
+    gradeMode = btn.dataset.grade
+    save('gradeMode', gradeMode)
+    applySkyGrade()
+    if (gradeMode === 'sync' && typeof solarPhase === 'function' && current) {
+      const p = solarPhase(current.y, current.x)
+      announce(current.city + ' · ' + p.clock + ' · ' + p.label)
+    }
+  }
+}
+
+function showTuningDial(from, to) {
+  const dial = $('dial')
+  if (!dial || !to) return
+  clearTimeout(dialTimer)
+  const coord = Math.abs(to.x).toFixed(1) + '°' + (to.x >= 0 ? 'E' : 'W')
+  const clock = typeof stationLocalTime === 'function' ? stationLocalTime(to.x) : ''
+  $('dialRoute').textContent = from && from !== to && from.city !== to.city
+    ? from.city + ' → ' + to.city
+    : to.city + (to.country ? ', ' + to.country : '')
+  $('dialCoord').textContent = [coord, clock].filter(Boolean).join(' · ')
+  const pct = Math.max(4, Math.min(96, ((to.x + 180) / 360) * 100))
+  $('dialNeedle').style.left = pct.toFixed(1) + '%'
+  dial.hidden = false
+  dial.classList.remove('show')
+  void dial.offsetWidth
+  dial.classList.add('show')
+  dialTimer = setTimeout(() => {
+    dial.classList.remove('show')
+    dialTimer = setTimeout(() => { dial.hidden = true }, 480)
+  }, 1900)
+}
+
+function syncStationFade() {
+  const label = $('stationName')
+  if (!label) return
+  label.classList.toggle('clipped', label.scrollWidth > label.clientWidth + 1)
+}
+window.addEventListener('resize', syncStationFade, {passive:true})
+
 function showStation() {
   const label = $('stationName')
   if (label.textContent !== current.name && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    label.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:380})
+    label.animate([
+      {opacity:0, transform:'translateY(5px)', filter:'blur(2px)'},
+      {opacity:1, transform:'none', filter:'blur(0px)'}
+    ], {duration:380, easing:'cubic-bezier(.22,.8,.2,1)'})
   }
   label.textContent = current.name
+  syncStationFade()
   $('tunedName').textContent = current.name
   $('station').title = current.name + ' · Browse stations'
   $('station').ariaLabel = $('station').title
-  $('location').textContent = [current.city, current.country].filter(Boolean).join('  ·  ')
+  const clock = !current.isTrack && typeof stationLocalTime === 'function' ? stationLocalTime(current.x) : ''
+  $('location').textContent = current.isTrack
+    ? [current.artist || current.country, current.album].filter(Boolean).join('  ·  ')
+    : [current.city, current.country, clock].filter(Boolean).join('  ·  ')
+  if ($('trackSeekWrap')) $('trackSeekWrap').hidden = !current.isTrack
+  if ($('capsuleProgress')) {
+    $('capsuleProgress').hidden = !current.isTrack
+    if (!current.isTrack && $('capsuleProgressFill')) $('capsuleProgressFill').style.width = '0%'
+  }
   const saved = favorites.has(current.url)
   $('like').ariaPressed = String(saved)
   $('like').title = $('like').ariaLabel = saved ? 'Remove saved station' : 'Save station'
   document.title = current.name + ' · Elsewhere'
+  applySkyGrade()
+  syncMediaSession()
+  if (typeof updateAmbienceMeta === 'function') updateAmbienceMeta()
 }
 $('like').onclick = () => {
   if (favorites.has(current.url)) favorites.delete(current.url)
   else favorites.add(current.url)
   save('drift', [...favorites])
   showStation()
+  if ($('directory').open) filter()
 }
 function playingState(state) {
   document.body.dataset.state = state
   wake()
   $('play').innerHTML = icon(active ? 'pause' : 'play')
   $('play').ariaLabel = $('play').title = active ? 'Pause' : 'Play'
+  if (typeof updateFavicon === 'function') {
+    updateFavicon(getComputedStyle(document.documentElement).getPropertyValue('--warm').trim(), state === 'playing')
+  }
+  syncMediaSession()
   announce(state === 'connecting' ? 'Connecting…' : state === 'error' ? 'Station unavailable · Try the next station' : '')
 }
 function dispose(player) {
@@ -108,20 +287,73 @@ function dispose(player) {
   player.removeAttribute('src')
   player.load()
 }
+// Real Web Audio FFT visualizer for CORS-enabled Archive tracks.
+let fftCtx = null, fftAnalyser = null, fftData = null, fftRaf = 0
+window.audioEnergy = 0
+function detachFFT() {
+  cancelAnimationFrame(fftRaf)
+  window.audioEnergy = 0
+  document.body.classList.remove('fft-live')
+  document.documentElement.style.setProperty('--energy', '0')
+}
+function attachFFT(player) {
+  detachFFT()
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    if (!AudioCtx) return
+    fftCtx ??= new AudioCtx()
+    if (fftCtx.state === 'suspended') fftCtx.resume().catch(() => {})
+    fftAnalyser ??= fftCtx.createAnalyser()
+    fftAnalyser.fftSize = 128
+    fftAnalyser.smoothingTimeConstant = 0.78
+    fftData ??= new Uint8Array(fftAnalyser.frequencyBinCount)
+    const src = fftCtx.createMediaElementSource(player)
+    src.connect(fftAnalyser)
+    fftAnalyser.connect(fftCtx.destination)
+    document.body.classList.add('fft-live')
+    const barEls = [...document.querySelectorAll('#bars i')]
+    const bins = [2, 6, 12, 22, 34]
+    const loop = () => {
+      if (active !== player) { detachFFT(); return }
+      fftAnalyser.getByteFrequencyData(fftData)
+      let sum = 0
+      for (let i = 0; i < barEls.length; i++) {
+        const val = (fftData[bins[i]] || 0) / 255
+        sum += val
+        barEls[i].style.height = (3 + val * 13).toFixed(1) + 'px'
+      }
+      const energy = Math.min(1, (sum / barEls.length) * 1.45)
+      window.audioEnergy = energy
+      document.documentElement.style.setProperty('--energy', energy.toFixed(3))
+      fftRaf = requestAnimationFrame(loop)
+    }
+    loop()
+  } catch {
+    detachFFT()
+  }
+}
+
 function stop(state = 'paused') {
   clearTimeout(timeout)
+  clearTimeout(autoSkipTimer)
   clearInterval(transition)
+  detachFFT()
   dispose(retiring)
   dispose(active)
   active = retiring = null
   playingState(state)
 }
-function start() {
+function start(fromAutoSkip = false) {
   clearTimeout(timeout)
+  clearTimeout(autoSkipTimer)
   clearInterval(transition)
+  if (!fromAutoSkip) skipStreak = 0
   dispose(retiring)
   retiring = active
   const player = active = new Audio()
+  player.preload = 'auto'
+  // Only enable CORS on Archive tracks (CORS: *) so radio streams never fail CORS.
+  if (current?.isTrack) player.crossOrigin = 'anonymous'
   const prior = retiring?.volume || 0
   const outgoing = performance.now()
   let incoming
@@ -133,8 +365,8 @@ function start() {
       retiring.volume = prior * (1 - t)
       if (t >= 1) { dispose(retiring); retiring = null }
     }
-    const t = incoming === undefined ? 0 : Math.max(0,Math.min(1, (now - incoming) / 700))
-    player.volume = level.value / 100 * Math.sin(t * Math.PI / 2)
+    const t = incoming === undefined ? 0 : Math.max(0, Math.min(1, (now - incoming) / 700))
+    player.volume = (level.value / 100) * Math.sin(t * Math.PI / 2) * currentSleepFade()
     if (!retiring && t === 1) clearInterval(transition)
   }
   player.volume = 0
@@ -142,47 +374,114 @@ function start() {
   player.onplaying = () => {
     if (active !== player) return
     clearTimeout(timeout)
+    skipStreak = 0
     incoming ??= performance.now()
     playingState('playing')
+    if (current?.isTrack) {
+      attachFFT(player)
+      // Preload next track in background for instant transitions!
+      if (typeof preloadNextTrack === 'function' && queue.length > 1) {
+        const idx = queue.indexOf(current)
+        preloadNextTrack(queue[(Math.max(0, idx) + 1) % queue.length])
+      }
+    } else {
+      detachFFT()
+    }
   }
-  const failed = () => { if (active === player) stop('error') }
-  player.onerror = player.onended = failed
+  const failed = () => {
+    if (active !== player) return
+    stop('error')
+    if (autoSkipEnabled && queue.length > 1 && skipStreak < 4) {
+      skipStreak++
+      announce('Station unavailable · Skipping…')
+      autoSkipTimer = setTimeout(() => {
+        const idx = queue.indexOf(current)
+        const next = queue[(Math.max(0, idx) + 1) % queue.length]
+        tune(next, true)
+      }, 1200)
+    }
+  }
+  const ended = () => {
+    if (active !== player) return
+    if (current?.isTrack && queue.length > 1) {
+      const idx = queue.indexOf(current)
+      const next = queue[(Math.max(0, idx) + 1) % queue.length]
+      tune(next)
+    } else if (current?.isTrack) {
+      stop('paused')
+    } else {
+      failed()
+    }
+  }
+  player.ontimeupdate = () => {
+    if (active !== player || !current?.isTrack) return
+    const dur = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : (current.length || 0)
+    const cur = player.currentTime || 0
+    const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0
+    if ($('trackSeek') && dur > 0) {
+      $('trackSeek').value = String(pct)
+      $('trackSeek').style.setProperty('--fill', pct.toFixed(1) + '%')
+    }
+    if ($('capsuleProgressFill')) $('capsuleProgressFill').style.width = pct.toFixed(2) + '%'
+    if ($('trackPos') && typeof formatDuration === 'function') $('trackPos').textContent = formatDuration(cur)
+    if ($('trackDur') && typeof formatDuration === 'function') $('trackDur').textContent = formatDuration(dur)
+  }
+  player.onerror = failed
+  player.onended = ended
   playingState('connecting')
-  timeout = setTimeout(failed, 16000)
+  timeout = setTimeout(failed, current?.isTrack ? 24000 : 16000)
   player.src = current.url
   player.play().catch(failed)
   transition = setInterval(fade, 32)
 }
-function tune(station) {
+function tune(station, fromAutoSkip = false) {
+  const previous = current
   current = station
   try { localStorage.lastStation = current.url } catch {}
+  if (typeof playTuningWhisper === 'function') playTuningWhisper()
+  if (typeof triggerAtlasArc === 'function') triggerAtlasArc(previous, station)
+  showTuningDial(previous, station)
   showStation()
-  start()
+  start(fromAutoSkip)
 }
 function step(delta) {
   const index = queue.indexOf(current)
-  tune(queue[(index + delta + queue.length) % queue.length])
+  const safeIndex = index < 0 ? (delta > 0 ? -1 : 0) : index
+  tune(queue[(safeIndex + delta + queue.length) % queue.length])
 }
 $('play').onclick = () => active ? stop() : start()
 $('prev').onclick = () => step(-1)
 $('next').onclick = () => step(1)
 function updateVolume() {
-  if (active) active.volume = level.value / 100
-  for (const audio of [active,retiring]) if (audio) audio.muted = muted
-  level.style.setProperty('--fill',level.value+'%')
+  if (active) active.volume = (level.value / 100) * currentSleepFade()
+  for (const audio of [active, retiring]) if (audio) audio.muted = muted
+  level.style.setProperty('--fill', level.value + '%')
   $('percent').value = level.value + '%'
   $('mute').innerHTML = icon(muted || !+level.value ? 'silent' : 'sound')
   $('mute').title = $('mute').ariaLabel = muted ? 'Unmute radio' : 'Mute radio'
   save('volume', +level.value)
 }
 function volumePanel(show) {
-  $('levels').hidden = !show
+  const panel = $('levels')
+  clearTimeout(levelsCloseTimer)
   $('volume').ariaExpanded = String(show)
+  document.body.classList.toggle('mixer-open', show)
+  if (show) {
+    panel.hidden = false
+    panel.setAttribute('aria-hidden', 'false')
+    requestAnimationFrame(() => { panel.dataset.open = 'true' })
+  } else {
+    panel.dataset.open = 'false'
+    panel.setAttribute('aria-hidden', 'true')
+    levelsCloseTimer = setTimeout(() => {
+      if (panel.dataset.open !== 'true') panel.hidden = true
+    }, 280)
+  }
   wake()
 }
 level.oninput = () => { muted = false; updateVolume() }
 $('mute').onclick = () => { muted = !muted; updateVolume() }
-$('volume').onclick = () => volumePanel($('levels').hidden)
+$('volume').onclick = () => volumePanel($('levels').dataset.open !== 'true')
 $('player').onwheel = e => {
   if (!e.deltaY || e.ctrlKey) return
   e.preventDefault()
@@ -191,43 +490,489 @@ $('player').onwheel = e => {
   announce('Volume · ' + level.value + '%')
 }
 document.addEventListener('pointerdown', e => {
-  if (!$('levels').hidden && !e.target.closest('#volume,#levels')) volumePanel(false)
+  if ($('levels').dataset.open === 'true' && !e.target.closest('#volume,#levels')) volumePanel(false)
 })
 
-const normalize = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
-const terms = stations.map(s => normalize([s.name,s.city,s.country,s.tags].join(' ')))
+// Editorial Station Directory: mood chips, live local time, inline hearts & Atlas view.
+const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const terms = stations.map(s => normalize([s.name, s.city, s.country, s.tags].join(' ')))
 const results = $('results')
-let savedOnly = false, filtered = [], offset
+let savedOnly = false, moodFilter = '', directoryView = 'list', filtered = [], offset
+
+const moodKeywords = {
+  lofi: ['lofi', 'lo-fi', 'chillhop', 'beats'],
+  ambient: ['ambient', 'drone', 'space', 'sleep', 'meditation'],
+  jazz: ['jazz', 'bossa', 'swing', 'smooth'],
+  classical: ['classical', 'piano', 'orchestra', 'baroque', 'symphony'],
+  chill: ['chill', 'downtempo', 'lounge', 'easy listening', 'relax'],
+  night: ['night', 'midnight', 'nocturne', 'dark', 'late', 'deep']
+}
+
 function loadMore() {
-  for (const station of filtered.slice(offset,offset+60)) {
-    const button = document.createElement('button')
+  const now = Date.now()
+  for (const station of filtered.slice(offset, offset + 60)) {
+    const row = document.createElement('div')
+    row.className = 'station-row'
+    row.setAttribute('aria-current', String(current === station))
+
+    const mainBtn = document.createElement('button')
+    mainBtn.type = 'button'
+    mainBtn.className = 'station-pick'
     const label = document.createElement('span')
+    label.className = 'station-title'
+    if (current === station) {
+      const eq = document.createElement('span')
+      eq.className = 'row-eq'
+      eq.innerHTML = '<i></i><i></i><i></i>'
+      label.append(eq)
+    }
+    label.append(document.createTextNode(station.name))
     const place = document.createElement('small')
-    label.textContent = station.name
-    place.textContent = [station.city,station.country].filter(Boolean).join(', ')
-    button.append(label,place)
-    button.ariaCurrent = String(current === station)
-    button.onclick = () => {
+    place.textContent = [station.city, station.country].filter(Boolean).join(', ')
+    mainBtn.append(label, place)
+    mainBtn.onclick = () => {
       queue = filtered.length > 1 ? filtered : stations
       $('directory').close()
       tune(station)
     }
-    results.append(button)
+
+    const meta = document.createElement('div')
+    meta.className = 'row-meta'
+    if (typeof solarPhase === 'function') {
+      const phase = solarPhase(station.y, station.x, now)
+      const timeTag = document.createElement('span')
+      timeTag.className = 'row-time'
+      timeTag.title = phase.label
+      const dot = document.createElement('i')
+      dot.style.background = phase.dot
+      timeTag.append(dot, document.createTextNode(phase.clock))
+      meta.append(timeTag)
+    }
+
+    const favBtn = document.createElement('button')
+    favBtn.type = 'button'
+    favBtn.className = 'row-like'
+    const isFav = favorites.has(station.url)
+    favBtn.ariaPressed = String(isFav)
+    favBtn.ariaLabel = isFav ? 'Remove saved station' : 'Save station'
+    favBtn.title = favBtn.ariaLabel
+    favBtn.innerHTML = icon('heart')
+    favBtn.onclick = e => {
+      e.stopPropagation()
+      if (favorites.has(station.url)) favorites.delete(station.url)
+      else favorites.add(station.url)
+      save('drift', [...favorites])
+      const nowFav = favorites.has(station.url)
+      favBtn.ariaPressed = String(nowFav)
+      favBtn.ariaLabel = favBtn.title = nowFav ? 'Remove saved station' : 'Save station'
+      if (current === station) showStation()
+      if (savedOnly && !nowFav) filter(true)
+    }
+
+    row.append(mainBtn, meta, favBtn)
+    results.append(row)
   }
   offset += 60
 }
+
+if ($('trackSeek')) {
+  $('trackSeek').oninput = () => {
+    if (!active || !current?.isTrack || !Number.isFinite(active.duration) || active.duration <= 0) return
+    active.currentTime = (Number($('trackSeek').value) / 100) * active.duration
+  }
+}
+
+function setDirectoryView(view) {
+  directoryView = view
+  $('viewList').ariaPressed = String(view === 'list')
+  $('viewAtlas').ariaPressed = String(view === 'atlas')
+  if ($('viewArchive')) $('viewArchive').ariaPressed = String(view === 'archive')
+  if ($('viewSpotify')) $('viewSpotify').ariaPressed = String(view === 'spotify')
+  const isRadio = view === 'list' || view === 'atlas'
+  $('search').hidden = !isRadio
+  $('moods').hidden = !isRadio
+  document.querySelector('#directory .filters').hidden = !isRadio
+  $('results').hidden = view !== 'list'
+  $('atlasWrap').hidden = view !== 'atlas'
+  if ($('archiveWrap')) $('archiveWrap').hidden = view !== 'archive'
+  if ($('spotifyWrap')) $('spotifyWrap').hidden = view !== 'spotify'
+  if (view === 'atlas' && typeof setupAtlas === 'function') {
+    setupAtlas()
+    requestAnimationFrame(() => drawAtlas(filtered))
+  }
+  if (view === 'archive') initArchiveTab()
+  if (view === 'spotify') renderSpotifyList()
+}
+$('viewList').onclick = () => setDirectoryView('list')
+$('viewAtlas').onclick = () => setDirectoryView('atlas')
+if ($('viewArchive')) $('viewArchive').onclick = () => setDirectoryView('archive')
+if ($('viewSpotify')) $('viewSpotify').onclick = () => setDirectoryView('spotify')
+
+// Internet Archive (archive.org) open music browser & native MP3 playlist player.
+let archiveInitialized = false
+async function runArchiveSearch(query) {
+  const host = $('archiveResults')
+  if (!host || typeof searchArchive !== 'function') return
+  const q = String(query || '').trim()
+  if (!q) return
+  if ($('archiveQuery')) $('archiveQuery').value = q
+  host.replaceChildren()
+  const loading = document.createElement('div')
+  loading.className = 'empty-msg'
+  loading.textContent = 'Searching Internet Archive…'
+  host.append(loading)
+  try {
+    const items = await searchArchive(q)
+    host.replaceChildren()
+    if (!items.length) {
+      const empty = document.createElement('div')
+      empty.className = 'empty-msg'
+      empty.textContent = 'No MP3 collections found for "' + q + '".'
+      host.append(empty)
+      return
+    }
+    for (const item of items) {
+      const card = document.createElement('div')
+      card.className = 'archive-card'
+      const header = document.createElement('button')
+      header.type = 'button'
+      header.className = 'archive-head'
+      const left = document.createElement('div')
+      left.className = 'archive-meta'
+      const title = document.createElement('span')
+      title.textContent = item.title
+      const sub = document.createElement('small')
+      sub.textContent = [item.creator, item.downloads ? item.downloads.toLocaleString() + ' plays' : ''].filter(Boolean).join(' · ')
+      left.append(title, sub)
+      const rightTools = document.createElement('div')
+      rightTools.className = 'archive-right'
+      const quickPlay = document.createElement('button')
+      quickPlay.type = 'button'
+      quickPlay.className = 'archive-qplay'
+      quickPlay.title = 'Play now'
+      quickPlay.ariaLabel = 'Play ' + item.title
+      quickPlay.textContent = '▶'
+      quickPlay.onclick = async e => {
+        e.stopPropagation()
+        quickPlay.textContent = '…'
+        try {
+          const tracks = await fetchArchiveTracks(item.identifier)
+          if (!tracks.length) { quickPlay.textContent = '!'; return }
+          queue = tracks
+          closeSpotifyDock()
+          $('directory').close()
+          tune(tracks[0])
+        } catch {
+          quickPlay.textContent = '!'
+        }
+      }
+      const chevron = document.createElement('i')
+      chevron.className = 'archive-chev'
+      chevron.textContent = '▸'
+      rightTools.append(quickPlay, chevron)
+      header.append(left, rightTools)
+
+      const tracksHost = document.createElement('div')
+      tracksHost.className = 'archive-tracks'
+      tracksHost.hidden = true
+
+      let loadedTracks = null
+      header.onclick = async () => {
+        const opening = tracksHost.hidden
+        tracksHost.hidden = !opening
+        chevron.textContent = opening ? '▾' : '▸'
+        if (!opening || loadedTracks) return
+        tracksHost.textContent = 'Loading tracks…'
+        try {
+          loadedTracks = await fetchArchiveTracks(item.identifier)
+          tracksHost.replaceChildren()
+          if (!loadedTracks.length) {
+            tracksHost.textContent = 'No playable MP3 files in this collection.'
+            return
+          }
+          const playAll = document.createElement('button')
+          playAll.type = 'button'
+          playAll.className = 'archive-playall'
+          playAll.textContent = 'Play all (' + loadedTracks.length + ' tracks)'
+          playAll.onclick = () => {
+            queue = loadedTracks
+            closeSpotifyDock()
+            $('directory').close()
+            tune(loadedTracks[0])
+          }
+          tracksHost.append(playAll)
+          loadedTracks.slice(0, 40).forEach((track, ti) => {
+            const tb = document.createElement('button')
+            tb.type = 'button'
+            tb.className = 'archive-track'
+            const tn = document.createElement('span')
+            tn.textContent = track.name
+            const td = document.createElement('small')
+            td.textContent = track.length ? formatDuration(track.length) : ''
+            tb.append(tn, td)
+            tb.onclick = () => {
+              queue = loadedTracks
+              closeSpotifyDock()
+              $('directory').close()
+              tune(loadedTracks[ti])
+            }
+            tracksHost.append(tb)
+          })
+        } catch {
+          tracksHost.textContent = 'Could not load tracks. Try another collection.'
+        }
+      }
+
+      card.append(header, tracksHost)
+      host.append(card)
+    }
+  } catch {
+    host.replaceChildren()
+    const err = document.createElement('div')
+    err.className = 'empty-msg'
+    err.textContent = 'Unable to reach archive.org right now.'
+    host.append(err)
+  }
+}
+
+function initArchiveTab() {
+  if (archiveInitialized || typeof ARCHIVE_PRESETS === 'undefined') return
+  archiveInitialized = true
+  const presets = $('archivePresets')
+  if (presets) {
+    presets.replaceChildren()
+    for (const p of ARCHIVE_PRESETS) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.textContent = p.label
+      btn.onclick = () => runArchiveSearch(p.query)
+      presets.append(btn)
+    }
+  }
+  if ($('archiveForm')) {
+    $('archiveForm').onsubmit = e => {
+      e.preventDefault()
+      runArchiveSearch($('archiveQuery').value)
+    }
+  }
+  runArchiveSearch(ARCHIVE_PRESETS[0].query)
+}
+
+// "Drift to Night" — teleport to a city currently in night or golden hour.
+function driftToNight() {
+  if (typeof solarPhase !== 'function') return
+  const now = Date.now()
+  const candidates = stations.filter(s => {
+    const p = solarPhase(s.y, s.x, now).id
+    return p === 'night' || p === 'golden' || p === 'twilight'
+  })
+  const pool = candidates.length ? candidates : stations
+  const pick = pool[Math.floor(Math.random() * pool.length)]
+  const phase = solarPhase(pick.y, pick.x, now)
+  if ($('directory').open) $('directory').close()
+  queue = pool
+  tune(pick)
+  announce('Drifted to ' + pick.city + ' · ' + phase.clock + ' · ' + phase.label)
+}
+if ($('driftBtn')) $('driftBtn').onclick = driftToNight
+
+// Curated Escape Presets (pair scene + 3-channel mix + genre queue).
+const ESCAPES = {
+  study: {
+    art: 'library',
+    mix: {fire:30, rain:36, wind:14},
+    mood: 'lofi',
+    label: 'Rainy Study'
+  },
+  tokyo: {
+    art: 'konbini',
+    mix: {rain:42, street:24, vinyl:18},
+    mood: 'lofi',
+    label: 'Midnight Tokyo'
+  },
+  train: {
+    art: 'train',
+    mix: {rail:34, rain:22, rumble:26},
+    mood: 'ambient',
+    label: 'Last Train Home'
+  },
+  cafe: {
+    art: 'cornercafe',
+    mix: {rain:30, cafe:28, vinyl:16},
+    mood: 'jazz',
+    label: 'Corner Café'
+  }
+}
+for (const btn of document.querySelectorAll('[data-escape]')) {
+  btn.onclick = () => {
+    const preset = ESCAPES[btn.dataset.escape]
+    if (!preset) return
+    $('gallery').close()
+    const targetArt = typeof illustrations !== 'undefined' && illustrations.find(a => a.id === preset.art)
+    if (targetArt && typeof displayArt === 'function') displayArt(targetArt)
+    setTimeout(() => {
+      if (typeof applyAmbientMix === 'function') applyAmbientMix(preset.mix)
+    }, 180)
+    const keywords = moodKeywords[preset.mood] || []
+    const matched = stations.filter((s, i) => keywords.some(k => terms[i].includes(k)))
+    if (matched.length) {
+      queue = matched
+      tune(matched[Math.floor(Math.random() * matched.length)])
+    }
+    announce(preset.label)
+  }
+}
+
+// Spotify playlist integration (zero-auth official embeds, saved locally).
+let spotifyList = read('spotifyPlaylists', [])
+if (!Array.isArray(spotifyList)) spotifyList = []
+
+function saveSpotifyList() {
+  save('spotifyPlaylists', spotifyList)
+}
+
+function openSpotifyDock(item) {
+  const dock = $('spotifyDock')
+  const host = $('spotifyFrameHost')
+  if (!dock || !host || !item) return
+  // Pause live radio so both audio sources don't clash.
+  if (active) stop('paused')
+  dock.hidden = false
+  dock.classList.remove('minimized')
+  $('dockMin').textContent = '−'
+  $('dockTitle').textContent = item.label || ('Spotify ' + item.type)
+  $('dockOpen').href = item.openUrl
+  host.replaceChildren()
+  const frame = document.createElement('iframe')
+  frame.src = item.embedUrl
+  frame.width = '100%'
+  frame.height = item.type === 'track' ? '152' : '352'
+  frame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
+  frame.loading = 'lazy'
+  frame.title = item.label || 'Spotify player'
+  frame.style.border = '0'
+  frame.style.borderRadius = '14px'
+  host.append(frame)
+  announce('Loaded ' + (item.label || 'Spotify ' + item.type))
+}
+
+function closeSpotifyDock() {
+  const dock = $('spotifyDock')
+  const host = $('spotifyFrameHost')
+  if (host) host.replaceChildren()
+  if (dock) dock.hidden = true
+}
+if ($('dockClose')) $('dockClose').onclick = closeSpotifyDock
+if ($('dockMin')) {
+  $('dockMin').onclick = () => {
+    const dock = $('spotifyDock')
+    const min = dock.classList.toggle('minimized')
+    $('dockMin').textContent = min ? '+' : '−'
+  }
+}
+
+function renderSpotifyList() {
+  const host = $('spotifyList')
+  if (!host) return
+  host.replaceChildren()
+  if (!spotifyList.length) {
+    const empty = document.createElement('div')
+    empty.className = 'empty-msg'
+    empty.textContent = 'Paste any Spotify playlist, album, or track link above to save it here.'
+    host.append(empty)
+    return
+  }
+  for (const item of spotifyList) {
+    const row = document.createElement('div')
+    row.className = 'station-row spotify-row'
+    const pick = document.createElement('button')
+    pick.type = 'button'
+    pick.className = 'station-pick'
+    const title = document.createElement('span')
+    title.className = 'station-title'
+    title.textContent = item.label || ('Spotify ' + item.type)
+    const sub = document.createElement('small')
+    sub.textContent = item.type.toUpperCase() + ' · ' + item.id
+    pick.append(title, sub)
+    pick.onclick = () => {
+      $('directory').close()
+      openSpotifyDock(item)
+    }
+    const del = document.createElement('button')
+    del.type = 'button'
+    del.className = 'row-like'
+    del.ariaLabel = 'Remove playlist'
+    del.title = 'Remove playlist'
+    del.textContent = '×'
+    del.onclick = e => {
+      e.stopPropagation()
+      spotifyList = spotifyList.filter(x => x.id !== item.id || x.type !== item.type)
+      saveSpotifyList()
+      renderSpotifyList()
+    }
+    row.append(pick, del)
+    host.append(row)
+  }
+}
+
+if ($('spotifyForm')) {
+  $('spotifyForm').onsubmit = e => {
+    e.preventDefault()
+    const err = $('spotifyError')
+    const parsed = typeof parseSpotifyUrl === 'function' ? parseSpotifyUrl($('spotifyUrl').value) : null
+    if (!parsed) {
+      err.textContent = 'Please paste a valid open.spotify.com playlist, album, or track link.'
+      err.hidden = false
+      return
+    }
+    err.hidden = true
+    const customLabel = $('spotifyName').value.trim()
+    const item = {
+      ...parsed,
+      label: customLabel || ('Spotify ' + parsed.type.charAt(0).toUpperCase() + parsed.type.slice(1))
+    }
+    spotifyList = [item, ...spotifyList.filter(x => x.id !== item.id || x.type !== item.type)].slice(0, 20)
+    saveSpotifyList()
+    $('spotifyUrl').value = ''
+    $('spotifyName').value = ''
+    renderSpotifyList()
+    $('directory').close()
+    openSpotifyDock(item)
+  }
+}
+
 function filter(saved = savedOnly) {
   savedOnly = saved
   $('saved').ariaPressed = String(saved)
   $('all').ariaPressed = String(!saved)
-  const words = normalize($('search').value.trim()).split(/\s+/)
-  filtered = stations.filter((s,i) => (!saved || favorites.has(s.url)) && words.every(word => terms[i].includes(word)))
+  const words = normalize($('search').value.trim()).split(/\s+/).filter(Boolean)
+  const moodTerms = moodFilter ? moodKeywords[moodFilter] : null
+  filtered = stations.filter((s, i) => {
+    if (saved && !favorites.has(s.url)) return false
+    if (moodTerms && !moodTerms.some(k => terms[i].includes(k))) return false
+    return words.every(word => terms[i].includes(word))
+  })
   $('count').textContent = filtered.length.toLocaleString()
   offset = 0
   results.replaceChildren()
   results.scrollTop = 0
-  if (!filtered.length) results.textContent = saved && !favorites.size ? 'Use the heart on the player to save a station.' : 'No matching stations'
+  if (!filtered.length) {
+    const empty = document.createElement('div')
+    empty.className = 'empty-msg'
+    empty.textContent = saved && !favorites.size ? 'Use the heart on the player or a row to save a station.' : 'No matching stations'
+    results.append(empty)
+  }
   loadMore()
+  if (directoryView === 'atlas' && $('directory').open && typeof drawAtlas === 'function') {
+    drawAtlas(filtered)
+  }
+}
+for (const chip of document.querySelectorAll('[data-mood]')) {
+  chip.onclick = () => {
+    moodFilter = chip.dataset.mood
+    for (const c of document.querySelectorAll('[data-mood]')) c.ariaPressed = String(c === chip)
+    filter()
+  }
 }
 $('search').oninput = () => filter()
 $('all').onclick = () => filter(false)
@@ -236,6 +981,7 @@ results.onscroll = () => { if (results.scrollHeight - results.scrollTop - result
 $('explore').onclick = $('station').onclick = () => {
   volumePanel(false)
   $('search').value = ''
+  setDirectoryView('list')
   filter(false)
   $('directory').showModal()
   $('search').focus()
@@ -243,7 +989,7 @@ $('explore').onclick = $('station').onclick = () => {
 document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key === 'Escape') {
-    if (!$('levels').hidden) { volumePanel(false); $('volume').focus() }
+    if ($('levels').dataset.open === 'true') { volumePanel(false); $('volume').focus() }
     else setStillness(false)
     return
   }
@@ -255,8 +1001,50 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'f') $('focus').click()
   if (e.key === '/') { e.preventDefault(); $('explore').click() }
 })
+
 showStation()
 updateVolume()
 setupFocus()
+applySkyGrade()
 setStillness(read('stillness', false))
+setInterval(() => {
+  if (gradeMode === 'sync') applySkyGrade()
+}, 60000)
 
+// Live weather overlay switcher ('auto' | 'clear' | 'rain' | 'fog' | 'snow').
+function syncWeatherButtons() {
+  const mode = typeof weatherMode !== 'undefined' ? weatherMode : read('weatherMode', 'auto')
+  for (const btn of document.querySelectorAll('[data-weather]')) {
+    btn.ariaPressed = String(btn.dataset.weather === mode)
+  }
+}
+for (const btn of document.querySelectorAll('[data-weather]')) {
+  btn.onclick = () => {
+    weatherMode = btn.dataset.weather
+    save('weatherMode', weatherMode)
+    syncWeatherButtons()
+    if (typeof playTactileClick === 'function') playTactileClick()
+    announce('Weather · ' + btn.textContent)
+  }
+}
+syncWeatherButtons()
+
+// Opt-in tactile switch click setting.
+if ($('tactileClick')) {
+  $('tactileClick').checked = read('tactileClick', false)
+  $('tactileClick').onchange = () => {
+    save('tactileClick', $('tactileClick').checked)
+    if ($('tactileClick').checked && typeof playTactileClick === 'function') playTactileClick()
+  }
+}
+
+// Physical "Liquid Glass" pointer-reactive specular rim highlight.
+for (const sel of ['#player', '#levels']) {
+  const el = document.querySelector(sel)
+  if (!el) continue
+  el.addEventListener('pointermove', e => {
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%')
+    el.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%')
+  }, {passive:true})
+}
