@@ -1,5 +1,11 @@
 # Elsewhere
 
+Tune into a station around the world. Stay for the rain on a late-night ramen counter, a train along the coast, a café in the clouds or an open book by moonlight.
+
+![Midnight Ramen in Elsewhere](docs/elsewhere.jpg)
+
+## Run locally
+
 Double-click **Play Elsewhere.cmd** on Windows, or use **npm start** with Node.js installed. The app runs locally at http://127.0.0.1:5197/ and serves only project assets. Opening index.html directly disables camera embeds and can prevent local sound layers from loading.
 
 ## Listening
