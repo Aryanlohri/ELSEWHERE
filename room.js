@@ -185,7 +185,9 @@ function setupRooms(){
    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()
   }
  })
- for(const [id,to] of Object.entries({roomsBtn:'rooms',country:'rooms',menuBtn:'menu',saved:'library',saveRoom:'library',cameras:'views',miniCam:'views',location:'views',mixer:'soundPanel',weather:'soundPanel',window:'soundPanel',book:'notepad',notesBtn:'notepad',cup:'timerPanel',wall:'timerPanel',liveMix:'soundPanel',clock:'timerPanel',time:'timerPanel',remaining:'timerPanel'}))$(id).onclick=()=>openPanel(to)
+ for(const [id,to] of Object.entries({timerShortcut:'timerPanel',findScene:'rooms',roomsBtn:'rooms',country:'rooms',menuBtn:'menu',saved:'library',saveRoom:'library',cameras:'views',miniCam:'views',location:'views',mixer:'soundPanel',weather:'soundPanel',window:'soundPanel',book:'notepad',notesBtn:'notepad',cup:'timerPanel',wall:'timerPanel',liveMix:'soundPanel',clock:'timerPanel',time:'timerPanel',remaining:'timerPanel'}))$(id).onclick=()=>openPanel(to)
+ $('findRadio').onclick=()=>{closePanels();browse(false)}
+ $('expand').onclick=()=>{closePanels();$('full').click()}
  $('dismiss').onclick=()=>$('views').close()
  $('changeCam').onclick=()=>connect(cameraList[(cameraList.indexOf(activeFeed)+1)%cameraList.length])
  $('roomTab').onclick=()=>{if(prefs.mode!=='room'){closePanels();returnToRoom('Cinematic room')}}

@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id)
 const paths={
+ more:'M4 12h.1M12 12h.1M20 12h.1',
  window:'M3 3h18v18H3zM12 3v18M3 11h18',
  book:'M5 3h15v18H5zM8 3v18M11 8h6',
  camera:'M3 5h12v14H3zM15 10l6-4v12l-6-4',
