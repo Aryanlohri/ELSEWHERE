@@ -19,7 +19,7 @@ function swapLabel(el,text){
  if(animate)el.animate([{opacity:.15,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:540,easing:'ease-out'})
 }
 function setupExperience(){
- setupLighting();setupStillness()
+ setupLighting();setupStillness();bindGestures()
  const glass=$('glass')
  glass.addEventListener('pointermove',e=>{
   if(!motionAllowed()||prefs.lowPower)return
@@ -177,4 +177,20 @@ function setupStillness(){
   $(id).checked=read(id,id==='showClock')
   $(id).onchange=()=>{save(id,$(id).checked);drawTimer()}
  }
+}
+
+function bindGestures(){
+ let start
+ const canSwipe=e=>prefs.mode==='art'&&!document.body.matches('.cinema,.still')&&!e.target.closest('button,dialog,header,#deck')
+ document.addEventListener('touchstart',e=>{
+  start=e.touches.length===1&&canSwipe(e)?e.touches[0]:null
+ },{passive:true})
+ document.addEventListener('touchend',e=>{
+  if(!start||!canSwipe(e))return
+  const end=e.changedTouches[0],dx=end.clientX-start.clientX,dy=end.clientY-start.clientY
+  start=null
+  if(Math.abs(dx)<Math.max(65,Math.abs(dy)*1.8))return
+  const index=illustrations.indexOf(artwork())+(dx<0?1:-1)
+  visit(illustrations[(index+illustrations.length)%illustrations.length])
+ },{passive:true})
 }

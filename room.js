@@ -235,6 +235,7 @@ function setupRooms(){
  $('changeCam').onclick=()=>connect(cameraList[(cameraList.indexOf(activeFeed)+1)%cameraList.length])
  $('roomTab').onclick=()=>sceneTab(false)
  $('artTab').onclick=()=>sceneTab(true)
+ $('wideCam').onclick=()=>$('focus').click()
  $('miniPlay').onclick=()=>$('play').click()
  $('mode').onclick=()=>{if(prefs.mode==='live'){closePanels();returnToRoom('Cinematic room')}else openPanel('views')}
  $('photoBtn').onclick=()=>{closePanels();useCityWeather();prefs.mode='photo';renderPlace();loadWeather()}
