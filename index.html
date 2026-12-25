@@ -8,9 +8,28 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://api.audius.co" crossorigin>
   <title>Elsewhere · Radio</title>
+  <style>#loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#080c17;color:#fff7ed}</style>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="loader" role="status" aria-live="polite" aria-label="Loading Elsewhere">
+    <div class="loader-ambient" aria-hidden="true"></div>
+    <div class="loader-grain" aria-hidden="true"></div>
+    <div class="loader-core">
+      <div class="loader-dial" aria-hidden="true">
+        <svg viewBox="0 0 180 180">
+          <circle class="ld-outer" cx="90" cy="90" r="82"/>
+          <circle class="ld-ticks" cx="90" cy="90" r="71"/>
+          <circle class="ld-mid" cx="90" cy="90" r="56"/>
+          <circle class="ld-sweep" cx="90" cy="90" r="82"/>
+          <circle class="ld-beacon" cx="90" cy="8" r="2.6"/>
+        </svg>
+        <div class="loader-wordmark">Elsewhere</div>
+      </div>
+      <div class="loader-line" aria-hidden="true"><i id="loaderFill"></i></div>
+      <div id="loaderLabel">Tuning the night…</div>
+    </div>
+  </div>
   <div id="backdrop" aria-hidden="true">
     <canvas id="atmosphere"></canvas>
     <div id="skyOverlay"></div>

@@ -514,8 +514,56 @@ $('artName').onclick = () => {
   $('gallery').showModal()
 }
 if (typeof renderSoundscapeControls === 'function') renderSoundscapeControls()
+// ---------------------------------------------------------------------------
+// Aesthetic Loading Curtain Controller ("Tuning into Elsewhere")
+// Waits gracefully for fonts + first 4K illustration decode (max 3.2s cap).
+// ---------------------------------------------------------------------------
+let resolveFirstArt = null
+const firstArtReady = new Promise(resolve => { resolveFirstArt = resolve })
+function startLoaderCurtain() {
+  const loader = $('loader')
+  if (!loader) return
+  document.body.classList.add('loading')
+  const fill = $('loaderFill')
+  const label = $('loaderLabel')
+  const phrases = ['Tuning the night…', 'Warming the glass…', 'Arriving elsewhere']
+  let arrived = false
+  const setProgress = (pct, msg) => {
+    if (fill) fill.style.width = pct + '%'
+    if (label && msg) {
+      label.style.opacity = '0'
+      setTimeout(() => { label.textContent = msg; label.style.opacity = '1' }, 180)
+    }
+  }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const minWait = new Promise(r => setTimeout(r, reduced ? 120 : 1450))
+  const hardCap = new Promise(r => setTimeout(r, reduced ? 400 : 3400))
+  const fontsReady = document.fonts?.ready?.catch(() => {}) || Promise.resolve()
+
+  setTimeout(() => { if (!arrived) setProgress(44, phrases[1]) }, reduced ? 40 : 480)
+  Promise.all([fontsReady, firstArtReady]).then(() => {
+    arrived = true
+    setProgress(88, phrases[2])
+  })
+  Promise.race([
+    Promise.all([minWait, fontsReady, firstArtReady]),
+    hardCap
+  ]).then(() => {
+    if (fill) fill.style.width = '100%'
+    setTimeout(() => {
+      document.body.classList.remove('loading')
+      document.body.classList.add('ready')
+      loader.classList.add('exit')
+      setTimeout(() => { loader.hidden = true; loader.remove() }, reduced ? 200 : 950)
+    }, reduced ? 40 : 220)
+  })
+}
+startLoaderCurtain()
+
 const initial = read('illustration', read('roomSettings', {}).art)
-displayArt(illustrations.find(art => art.id === initial) || illustrations[0])
+displayArt(illustrations.find(art => art.id === initial) || illustrations[0]).finally(() => {
+  if (resolveFirstArt) { resolveFirstArt(); resolveFirstArt = null }
+})
 
 let swipe
 document.addEventListener('touchstart', e => {
