@@ -3,6 +3,7 @@
 <link rel="preload" as="image" href="assets/ramen.png">
 <title>Elsewhere · Listening rooms</title><link rel="stylesheet" href="style.css"></head>
 <body>
+<div id="arrival" aria-live="polite"><em></em><span></span></div>
 <div id="world"><div id="illustration" aria-hidden="true"><canvas id="atmosphere"></canvas></div><div id="scene"></div><div id="light"></div><div id="bulb"></div><div id="curtain"></div><canvas id="sky"></canvas><div id="shade"></div></div>
 <button id="exitLive">Exit cinema</button><div id="screen"><div id="mount"></div></div>
 <header>
@@ -18,6 +19,7 @@
 </header>
 <main>
 <section id="deck" aria-label="Scene player">
+ <div id="glass">
  <div id="quick">
   <button id="backStation" data-i="prev" aria-label="Previous station"></button>
   <button id="skipStation" data-i="next" aria-label="Next station"></button>
@@ -28,8 +30,9 @@
   <button id="soundscape" aria-label="Weather and sound mixer" data-i="rain"></button>
   <button id="sceneName" aria-label="Choose a scene"></button>
   <span aria-hidden="true">/</span>
-  <button id="tuner" aria-label="Explore radio stations"><i id="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></i><span></span></button>
+  <button id="tuner" aria-label="Explore radio stations"><i id="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></i><span></span></button>
   <button id="go" aria-label="Play"></button>
+ </div>
  </div>
  <div id="bookmarks" role="group" aria-label="Switch scene"></div>
 </section>
@@ -71,6 +74,7 @@
 <label>Automatic lighting<input id="autoLamp" type="checkbox"></label>
 <label>Clock & globe<input type="checkbox" id="objects"></label><label>Mechanical clicks<input id="clicks" type="checkbox"></label>
 <label>Low power<input id="lowPower" type="checkbox"></label>
+<label>Interface sounds<input id="uiSounds" type="checkbox"></label>
 <label>Gentle motion<input id="motion" type="checkbox"></label>
 <label>Hide controls when idle<input id="idle" type="checkbox"></label>
 <p>Space plays or pauses. Use ← and → for illustrations, F for fullscreen and H to hide controls. Esc brings them back.</p></dialog>
@@ -99,5 +103,5 @@
 </dialog>
 
 <audio id="radio" preload="none"></audio>
-<script src="d3.min.js"></script><script src="data.js"></script><script src="scenes.js"></script><script src="camera.js"></script><script src="ambience.js"></script><script src="room.js"></script><script src="assets/elsewhere.js"></script><script src="app.js"></script><script src="assets/atmosphere.js"></script>
+<script src="d3.min.js"></script><script src="data.js"></script><script src="scenes.js"></script><script src="camera.js"></script><script src="ambience.js"></script><script src="room.js"></script><script src="assets/elsewhere.js"></script><script src="assets/experience.js"></script><script src="app.js"></script><script src="assets/atmosphere.js"></script>
 </body></html>

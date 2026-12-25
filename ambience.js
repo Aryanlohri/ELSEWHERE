@@ -83,4 +83,5 @@ function showMix(){
  for(const k in channels)$('mix-'+k).value=layerVolume(k)
  $('conditions').value=prefs.conditions
  $('musicLevel').value=prefs.volume
+ rangeInk()
 }

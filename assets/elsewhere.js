@@ -10,10 +10,11 @@ function preset(a){
  return stations.find(s=>s.name===a.station)||stations[0]
 }
 
-let pendingArt,visibleArt
+let pendingArt,visibleArt,paintId=0
 async function paintScene(scene){
  if(pendingArt===scene)return
  pendingArt=scene
+ const id=++paintId
  const frame=new Image()
  frame.alt=''
  frame.src='assets/'+scene.id+'.png'
@@ -21,12 +22,18 @@ async function paintScene(scene){
   if(pendingArt===scene){pendingArt=null;notify('Could not load this scene')}
   return
  }
- if(pendingArt!==scene)return
+ if(id!==paintId)return
  const stage=$('illustration'),previous=stage.querySelector('img:last-of-type')
  stage.insertBefore(frame,$('atmosphere'))
  visibleArt=scene
  if(previous){
-  if(motionAllowed())await frame.animate([{opacity:0},{opacity:1}],{duration:1080,easing:'ease-in-out'}).finished
+  if(prefs.mode==='art')arrival(scene.name)
+  if(motionAllowed()){
+   const options={duration:1800,easing:'cubic-bezier(.46,0,.18,1)'}
+   if(!prefs.lowPower)previous.animate([{filter:'none'},{filter:'blur(9px) brightness(.72)'}],options)
+   const enter=frame.animate([{opacity:0,filter:prefs.lowPower?'none':'blur(9px)'},{opacity:1,filter:'none'}],options)
+   await enter.finished.catch(()=>{})
+  }
   previous.remove()
  }
 }
@@ -34,9 +41,10 @@ async function paintScene(scene){
 function syncDeck(){
  const a=artwork()
  for(const [i,b] of [...$('bookmarks').children].entries())b.ariaPressed=String(illustrations[i]===a)
- $('sceneName').textContent=a.name
+ document.body.dataset.art=a.id
+ swapLabel($('sceneName'),a.name)
  const aliases={'Venice Classic Radio Auditorium':'Venice Classic','SomaFM Groove Salad (128k MP3)':'Groove Salad'}
- $('tuner').lastElementChild.textContent=aliases[current.name]||current.name
+ swapLabel($('tuner').lastElementChild,aliases[current.name]||current.name)
  $('tuner').title=current.name+' · '+current.city+', '+current.country+' · Explore stations'
  $('soundscape').innerHTML=icon(effect()==='rain'?'rain':['snow','cloud','fog'].includes(effect())?'cloud':a.id==='cloud'?'sun':'moon')
 }

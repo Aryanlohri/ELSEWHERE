@@ -103,7 +103,7 @@ function relight(){
  window.radioLight?.(lightStrength,day)
 }
 function syncPrefs(){
- for(const k of ['autoLamp','objects','clicks','motion','lowPower','idle','openWindow','follow'])$(k).checked=prefs[k]
+ for(const k of ['autoLamp','objects','clicks','motion','lowPower','uiSounds','idle','openWindow','follow'])$(k).checked=prefs[k]
  document.body.classList.toggle('motion',motionAllowed())
  $('motion').disabled=reducedMotion.matches
  $('motion').checked=motionAllowed()
@@ -122,6 +122,7 @@ function setLevel(n,unmute=true){
  if(unmute)audio.muted=false
  $('mute').textContent=audio.muted?'Unmute radio':'Mute radio'
  $('quickVolume').value=prefs.volume
+ $('quickVolume').style.setProperty('--volume',prefs.volume+'%')
  $('quickMute').innerHTML=icon(audio.muted?'silent':'sound')
  $('quickMute').title=$('quickMute').ariaLabel=$('mute').textContent
  persist()
@@ -261,7 +262,7 @@ function setupRooms(){
  }
  $('notes').value=read('notebook','')
  $('notes').oninput=()=>$('notesStatus').textContent=save('notebook',$('notes').value)?'Saved on this device':'Local storage unavailable'
- for(const k of ['objects','clicks','motion','lowPower','idle','autoLamp','openWindow'])$(k).onchange=()=>{prefs[k]=$(k).checked;syncPrefs();wake()}
+ for(const k of ['objects','clicks','motion','lowPower','uiSounds','idle','autoLamp','openWindow'])$(k).onchange=()=>{prefs[k]=$(k).checked;syncPrefs();wake()}
  $('follow').onchange=()=>{
   prefs.follow=$('follow').checked
   if(prefs.follow)prefs.conditions='auto'
@@ -313,9 +314,11 @@ function setupRooms(){
   if(match){prefs.room=match.id;prefs.mix={...match.mix}}else prefs.mode='photo'
  }
  if(prefs.mode==='live')desired=feeds.find(f=>f.id===prefs.lastCamera&&f.city===first.city)
- bindDeck()
+ bindDeck();setupExperience()
  if(!prefs.art)first=preset(illustrations[0])
  tune(first,false,false,true);setupTimer();wake();startEffects()
+ if(read('visited',false)&&prefs.mode==='art')arrival('Welcome back')
+ save('visited',true)
 }
 function startEffects(){
  const sky=$('sky'),g=sky.getContext('2d'),world=$('world')
@@ -407,6 +410,7 @@ function updateClock(local){
  $('wall').style.setProperty('--hour',(hr%12*30+min*.5)+'deg')
  $('wall').style.setProperty('--minute',(min*6)+'deg')
  $('localLive').textContent=local+' · '+$('weather').textContent
+ updateArrival()
  $('forecast').textContent=place().city+' · '+$('time').textContent+' · '+$('weather').textContent
 }
 function drawGlobe(x,y){
