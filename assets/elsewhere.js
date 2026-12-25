@@ -61,6 +61,10 @@ function bindDeck(){
   card.onclick=()=>visit(a)
   $('artCards').append(card)
  }
+ $('backStation').onclick=()=>$('prev').click()
+ $('skipStation').onclick=()=>$('next').click()
+ $('quickMute').onclick=()=>$('mute').click()
+ $('quickVolume').oninput=e=>setLevel(+e.target.value)
  $('sceneName').onclick=()=>openPanel('rooms')
  $('tuner').onclick=()=>browse(false)
  $('go').onclick=()=>$('play').click()

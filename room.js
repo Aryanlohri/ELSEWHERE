@@ -99,6 +99,9 @@ function setLevel(n,unmute=true){
  audio.volume=prefs.volume/100*fadeFactor
  if(unmute)audio.muted=false
  $('mute').textContent=audio.muted?'Unmute radio':'Mute radio'
+ $('quickVolume').value=prefs.volume
+ $('quickMute').innerHTML=icon(audio.muted?'silent':'sound')
+ $('quickMute').title=$('quickMute').ariaLabel=$('mute').textContent
  persist()
 }
 function bindKnob(){
