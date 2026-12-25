@@ -25,3 +25,12 @@ for(const scene of illustrations){
   }
  })
 }
+
+test('all mixer loops and passing traffic are readable WAVs',()=>{
+ for(const name of [...Object.keys(channels),'car']){
+  const bytes=fs.readFileSync(file('assets/'+name+'.wav'))
+  assert.equal(bytes.toString('ascii',0,4),'RIFF',name)
+  assert.equal(bytes.toString('ascii',8,12),'WAVE',name)
+  assert.ok(bytes.length>=bytes.readUInt32LE(4)+8,name)
+ }
+})
