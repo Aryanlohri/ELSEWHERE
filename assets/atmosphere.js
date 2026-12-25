@@ -98,3 +98,11 @@ painters.train=(g,t)=>{
  g.restore()
  halo(g,1720-(t*390)%3600,377,330,'#ffe3aa',.11)
 }
+
+painters.cloud=(g,t)=>{
+ for(let i=0;i<5;i++)halo(g,(t*14+i*470)%2350-350,650+120*Math.sin(i),365,'#ffefdd',.13)
+ for(const [a,b,z] of motes.slice(0,70)){
+  const x=1600*((a+t*.012*z)%1),y=195+690*b+Math.sin(t*.65+90*z)*27
+  halo(g,x,y,2+6*z,'#ffed99',.45+.42*Math.sin(87*a+t*1.35))
+ }
+}
