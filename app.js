@@ -119,7 +119,7 @@ function tick(){
 }
 async function loadWeather(refresh=false){
  const s=place();request?.abort();let controller=request=new AbortController()
- if(!refresh){zone=s.zone||null;kind='';wind=0;temperature=15;tick();$('weather').textContent='Checking weather…';adjust()}
+ if(!refresh){zone=s.zone||null;kind='';wind=0;temperature=15;$('weather').textContent='Checking weather…';tick();adjust()}
  let timeout=setTimeout(()=>controller.abort(),10000)
  try{
  let res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+s.y+'&longitude='+s.x+'&current=temperature_2m,weather_code,is_day,wind_speed_10m&timezone=auto',{signal:controller.signal})
@@ -131,7 +131,7 @@ async function loadWeather(refresh=false){
  let name=c>=95?'Thunderstorm':kind==='snow'?'Snow':c>=80?'Showers':c>=61?'Rain':c>=51?'Drizzle':c>=45?'Fog':['Clear','Mostly clear','Partly cloudy','Overcast'][c]
  $('weather').innerHTML=icon(kind==='rain'?'rain':c<2?night?'moon':'sun':'cloud')+Math.round(w.temperature_2m)+'°C · '+name
  tick();adjust();showMix();if(prefs.mode==='art')syncDeck()
- }catch{if(request===controller)$('weather').textContent='Weather unavailable'}
+ }catch{if(request===controller){$('weather').textContent='Weather unavailable';tick()}}
  finally{clearTimeout(timeout)}
 }
 setInterval(tick,15000);setInterval(()=>loadWeather(true),900000)

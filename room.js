@@ -373,6 +373,7 @@ function updateClock(local){
  $('wall').style.setProperty('--hour',(hr%12*30+min*.5)+'deg')
  $('wall').style.setProperty('--minute',(min*6)+'deg')
  $('localLive').textContent=local+' · '+$('weather').textContent
+ $('forecast').textContent=place().city+' · '+$('time').textContent+' · '+$('weather').textContent
 }
 function drawGlobe(x,y){
  const g=$('orb').getContext('2d')
