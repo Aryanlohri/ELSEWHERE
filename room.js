@@ -30,6 +30,12 @@ function openPanel(id){
  if(id==='timerPanel')drawTimer()
  $(id).showModal()
 }
+function useCityWeather(){
+ if(prefs.mode!=='art')return
+ prefs.mix={...room().mix}
+ prefs.conditions='auto'
+ prefs.follow=true
+}
 function returnToRoom(message){
  prefs.mode='room';renderPlace();loadWeather();notify(message)
 }
@@ -211,15 +217,16 @@ function setupRooms(){
  $('artTab').onclick=()=>sceneTab(true)
  $('miniPlay').onclick=()=>$('play').click()
  $('mode').onclick=()=>{if(prefs.mode==='live'){closePanels();returnToRoom('Cinematic room')}else openPanel('views')}
- $('photoBtn').onclick=()=>{closePanels();prefs.mode='photo';renderPlace();loadWeather()}
+ $('photoBtn').onclick=()=>{closePanels();useCityWeather();prefs.mode='photo';renderPlace();loadWeather()}
  $('favorites').onclick=()=>{closePanels();browse(true)}
  for(const f of feeds){
   const btn=document.createElement('button')
   btn.innerHTML=icon('camera')+'<div>'+f.city+'<span>'+f.name+'</span></div>'+icon('arrow')
   btn.onclick=()=>{
-   closePanels();prefs.mode='live';desired=f;queue=stations
+   closePanels();desired=f;queue=stations
    const match=rooms.find(r=>r.city===f.city)
    if(match)prefs.room=match.id
+   useCityWeather();prefs.mode='live'
    if(current.city===f.city&&current.country===f.country){renderPlace();loadWeather()}
    else tune(f.station,true,audio.hasAttribute('src'),true)
    persist()
@@ -237,7 +244,7 @@ function setupRooms(){
  $('sunset').onclick=()=>{
   const evening=stations.filter(s=>!sunPosition(s).morning)
   const s=evening.reduce((a,b)=>Math.abs(sunPosition(a).elevation)<Math.abs(sunPosition(b).elevation)?a:b)
-  closePanels();prefs.mode='photo';queue=stations;tune(s,true,audio.hasAttribute('src'))
+  closePanels();useCityWeather();prefs.mode='photo';queue=stations;tune(s,true,audio.hasAttribute('src'))
  }
  $('random').onclick=()=>{closePanels();queue=stations;tune(stations[Math.floor(Math.random()*stations.length)],true,audio.hasAttribute('src'))}
  $('saveForm').onsubmit=e=>{

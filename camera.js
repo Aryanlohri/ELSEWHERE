@@ -44,8 +44,8 @@ async function connect(f,remaining=1){
  activeFeed=f;prefs.lastCamera=f.id;persist()
  if(filePage){returnToRoom('Use Play Elsewhere.cmd for video');return}
  const run=serial
- $('mode').innerHTML=icon('camera')
- $('mode').title='Switch to city photo'
+ $('mode').innerHTML=icon('camera')+'Vintage room'
+ $('mode').title='Return to room'
  $('location').textContent=f.name
  statusText('Connecting')
  const fail=()=>{
