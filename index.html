@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drift FM · Listening rooms</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="world"><div id="scene"></div><div id="light"></div><div id="bulb"></div><div id="curtain"></div><canvas id="sky"></canvas><div id="shade"></div></div>
+<button id="exitLive">Exit cinema</button><div id="screen"><div id="mount"></div></div>
+<header>
+<strong><i class="wave"></i>Drift FM</strong>
+<nav>
+<button id="explore" data-i="globe" aria-label="Explore stations"><span>Explore</span></button>
+<button id="roomsBtn" data-i="window" aria-label="Choose a room"><span>Rooms</span></button>
+<button id="saved" data-i="heart" aria-label="Saved spaces and stations"></button>
+<button id="full" data-i="full" aria-label="Fullscreen"></button>
+<button id="menuBtn" data-i="list" aria-label="Listening tools"></button>
+</nav>
+</header>
+<main>
+<section class="place">
+<button id="country" class="eyebrow" aria-label="Choose a room"></button>
+<h1 id="city"></h1>
+<div class="details"><button id="time" aria-label="Timer"></button><b>·</b><button id="weather" aria-label="Window and ambience">Local weather</button></div>
+<a id="credit" target="_blank" rel="noopener"></a>
+</section>
+<div id="props"><button id="wall" class="spot" data-tip="Set a timer" aria-label="Wall clock"><i></i><b></b></button><button class="spot" data-tip="Spin the globe" aria-label="Travel globe" id="atlas"><canvas width="256" height="256" id="orb"></canvas><i></i></button>
+<button class="spot" id="lamp" data-tip="Adjust lamp" aria-label="Adjust lamp"></button>
+<button class="spot" id="cup" data-tip="Focus session" aria-label="Focus session"></button>
+<button class="spot" id="window" data-tip="Open sound mixer" aria-label="Window sounds"></button>
+<button class="spot" id="book" data-tip="Notebook" aria-label="Notebook"></button>
+</div>
+<div id="livebar"><span id="localLive"></span><span id="liveState" aria-live="polite"></span><button id="location"></button><button id="changeCam" data-i="arrow" aria-label="Next camera"></button></div>
+<div id="receiver">
+<div id="shadow"></div>
+<div id="backup"><i></i></div><canvas id="model"></canvas>
+<button id="list" aria-label="Choose a station"><span id="station"></span><span class="row"><span id="state"></span><i id="bars"></i></span></button>
+<button id="prev" class="key" data-i="prev" aria-label="Previous station"></button>
+<button id="play" class="key" aria-label="Play"></button>
+<button id="next" class="key" data-i="next" aria-label="Next station"></button>
+<div id="knob"><input id="level" type="range" aria-label="Radio volume" value="65"><i></i></div>
+</div>
+<div class="liveKeys"><button id="miniPlay"></button><span id="miniTitle"></span><button id="liveMix" data-i="sound" aria-label="Volume"></button><button id="miniCam" data-i="camera" aria-label="City cameras"></button></div>
+<button id="remaining" hidden></button>
+<div id="notice" role="status"></div>
+</main>
+<dialog id="rooms"><div class="top"><h2>Listening rooms</h2><button data-close data-i="close" aria-label="Close"></button></div>
+<div class="tabs"><button id="roomTab" class="active">Cinematic rooms</button><button id="cameras" data-i="camera">Live window</button></div>
+<div id="roomCards"></div>
+<p>Rooms are illustrated settings with local light and weather. Choose Live window for real street cameras.</p>
+<div class="actions"><button id="daily">Daily escape</button><button id="sunset">Follow sunset</button><button id="random" data-i="random">Surprise me</button></div></dialog>
+<dialog id="menu"><div class="top"><h2>Listening tools</h2><button data-close data-i="close" aria-label="Close"></button></div>
+<div class="grid"><button id="like" data-i="heart">Save station</button><button id="saveRoom" data-i="window">Save space</button><button id="mixer" data-i="wind">Sound mixer</button><button id="clock" data-i="clock">Focus & sleep</button><button id="notesBtn" data-i="book">Notebook</button><button id="focus" data-i="cinema">Immerse</button><button id="mode" data-i="camera">Live window</button><button id="photoBtn" data-i="pin">City photo</button></div>
+<label>Desk lamp<input type="range" id="lampLevel"></label>
+<label>Automatic lighting<input id="autoLamp" type="checkbox"></label>
+<label>Clock & globe<input type="checkbox" id="objects"></label><label>Mechanical clicks<input id="clicks" type="checkbox"></label>
+<label>Gentle motion<input id="motion" type="checkbox"></label>
+<label>Hide controls when idle<input id="idle" type="checkbox"></label>
+<p>Click the lamp, cup, window or notebook. Drag the brass dial for volume. Click the display to tune. Space plays or pauses, C immerses, Esc returns.</p></dialog>
+<dialog id="soundPanel"><div class="top"><h2>Sound mixer</h2><button data-close data-i="close" aria-label="Close"></button></div>
+<label>Radio<input type="range" id="musicLevel"></label>
+<label>Open window<input id="openWindow" type="checkbox"></label>
+<label>Follow local weather<input id="follow" type="checkbox"></label>
+<label>Room weather<select id="conditions"><option value="auto">Local</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Mist</option><option value="clear">Clear</option></select></label>
+<div id="mixers"></div>
+<div class="actions"><button id="ambient">Listen to ambience</button><button id="mute">Mute radio</button></div>
+</dialog>
+<dialog id="timerPanel"><div class="top"><h2>Time for yourself</h2><button data-close data-i="close" aria-label="Close"></button></div>
+<div class="tabs" id="timerModes"><button data-timer="Focus">Focus</button><button data-timer="Break">Break</button><button data-timer="Sleep">Sleep</button></div>
+<div id="readTime"></div><label>Minutes<input type="number" min="1" max="240" id="minutes" value="25"></label>
+<div class="actions"><button id="begin">Start</button><button id="cancelTimer">Reset</button></div><p id="sessionInfo"></p></dialog>
+<dialog id="notepad"><div class="top"><h2>Notebook</h2><button data-close data-i="close" aria-label="Close"></button></div><textarea id="notes" placeholder="Leave a thought here…" aria-label="Personal notes"></textarea><p id="notesStatus">Saved on this device</p></dialog>
+<dialog id="library"><div class="top"><h2>My places</h2><button data-close data-i="close" aria-label="Close"></button></div>
+<form id="saveForm"><input id="spaceName" placeholder="Name this space" aria-label="Name this space" required maxlength="60"><button>Save space</button></form>
+<div id="spaces"></div><div class="actions"><button id="addStation" data-i="heart">Save station</button><button id="favorites">Saved stations</button></div></dialog>
+<dialog id="views"><div class="top"><h2>City cameras</h2><button id="dismiss" data-i="close" aria-label="Close"></button></div><div id="feedList"></div><aside>Camera availability varies. Radio continues when a camera goes offline.</aside></dialog>
+<dialog id="panel"><div class="top"><h2 id="heading"></h2><button id="close" data-i="close" aria-label="Close"></button></div>
+<div class="browse"><div id="map"><canvas width="760" height="760" id="earth"></canvas><p>Drag to spin · Select a dot to explore</p></div>
+<section><input type="search" id="search" placeholder="Search city, country, station or genre" aria-label="Search stations"><p id="count"></p><div id="results"></div></section></div>
+<aside>Stations from <a href="https://www.radio-browser.info/" target="_blank">Radio Browser</a> · Nearby places from <a href="https://www.geonames.org/" target="_blank">GeoNames</a> (CC BY 4.0) · Weather by <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a></aside>
+</dialog>
+
+<audio id="radio" preload="none"></audio>
+<script src="d3.min.js"></script><script src="data.js"></script><script src="scenes.js"></script><script src="camera.js"></script><script src="ambience.js"></script><script src="room.js"></script><script src="app.js"></script><script src="assets/model.js"></script>
+</body></html>
