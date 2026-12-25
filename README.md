@@ -4,6 +4,8 @@ World radio, Audius artist radio, 4K animated illustrations, Corner Whisper quot
 
 ![Midnight Ramen and the Elsewhere radio](docs/elsewhere.jpg)
 
+![Tuning into Elsewhere astrolabe intro](docs/loader.jpg)
+
 ## Open the player
 
 With Node.js installed, double-click **Play Elsewhere.cmd** on Windows or run `npm start`. The local player opens at http://127.0.0.1:5197/. No package installation or build is needed.
@@ -42,6 +44,8 @@ Always-visible italic quotes in the lower-left corner refreshing every **10 minu
 | `S` | Toggle Stillness |
 | `F` | Open Focus / Breathwork |
 | `V` | Cycle Visualizer (`Horizon / Orbital / Aurora / Off`) |
+| `M` | Toggle Fullscreen Wall Mode |
+| `?` | Open Keyboard Shortcuts Cheatsheet |
 | `Escape` | Close controls or leave Stillness / Breathwork / Compare |
 
 ## Development

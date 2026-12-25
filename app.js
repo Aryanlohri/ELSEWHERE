@@ -19,7 +19,9 @@ const paths = {
   flame:'M12 2c2 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-4 2.5-6 0 2 1 3 1 3 1-2 1.5-4.5 1.5-7Z',
   drop:'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z',
   spark:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z',
-  cup:'M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm12 1h2a2 2 0 0 1 0 4h-2'
+  cup:'M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm12 1h2a2 2 0 0 1 0 4h-2',
+  expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5',
+  compress:'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5'
 }
 function icon(name) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[name] + '"/></svg>'
@@ -118,7 +120,7 @@ function syncMediaSession() {
     })
     navigator.mediaSession.playbackState = active ? 'playing' : 'paused'
     navigator.mediaSession.setActionHandler('play', () => { if (!active) start() })
-    navigator.mediaSession.setActionHandler('pause', () => { if (active) stop() })
+    navigator.mediaSession.setActionHandler('pause', () => { if (active) stopSmooth() })
     navigator.mediaSession.setActionHandler('previoustrack', () => step(-1))
     navigator.mediaSession.setActionHandler('nexttrack', () => step(1))
   } catch {}
@@ -411,20 +413,49 @@ function attachFFT(player) {
   }
 }
 
+let pauseFadeTimer = 0
 function stop(state = 'paused') {
   clearTimeout(timeout)
   clearTimeout(autoSkipTimer)
   clearInterval(transition)
+  clearInterval(pauseFadeTimer)
   detachFFT()
   dispose(retiring)
   dispose(active)
   active = retiring = null
   playingState(state)
 }
+
+// Silky 480ms exponential fade-out when user clicks Pause or hits Space.
+function stopSmooth() {
+  clearTimeout(timeout)
+  clearTimeout(autoSkipTimer)
+  clearInterval(transition)
+  clearInterval(pauseFadeTimer)
+  if (!active) { playingState('paused'); return }
+  const player = active
+  const startVol = player.volume || 0
+  if (muted || startVol < 0.02 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    stop('paused')
+    return
+  }
+  const t0 = performance.now()
+  const dur = 480
+  pauseFadeTimer = setInterval(() => {
+    if (active !== player) { clearInterval(pauseFadeTimer); return }
+    const p = Math.min(1, (performance.now() - t0) / dur)
+    player.volume = startVol * Math.cos(p * Math.PI / 2)
+    if (p >= 1) {
+      clearInterval(pauseFadeTimer)
+      stop('paused')
+    }
+  }, 24)
+}
 function start(fromAutoSkip = false) {
   clearTimeout(timeout)
   clearTimeout(autoSkipTimer)
   clearInterval(transition)
+  clearInterval(pauseFadeTimer)
   if (!fromAutoSkip) skipStreak = 0
   dispose(retiring)
   retiring = active
@@ -585,7 +616,7 @@ function step(delta) {
   const safeIndex = index < 0 ? (delta > 0 ? -1 : 0) : index
   tune(queue[(safeIndex + delta + queue.length) % queue.length])
 }
-$('play').onclick = () => active ? stop() : start()
+$('play').onclick = () => active ? stopSmooth() : start()
 $('prev').onclick = () => step(-1)
 $('next').onclick = () => step(1)
 function updateVolume() {
@@ -1301,6 +1332,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') step(-1)
   if (e.key.toLowerCase() === 's') $('still').click()
   if (e.key.toLowerCase() === 'f') $('focus').click()
+  if (e.key.toLowerCase() === 'm') toggleFullscreen()
+  if (e.key === '?') { e.preventDefault(); openShortcuts() }
   if (e.key.toLowerCase() === 'v') {
     const order = ['horizon', 'orbital', 'aurora', 'off']
     const cur = window.vizMode || read('vizMode', 'horizon')
@@ -1308,6 +1341,40 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === '/') { e.preventDefault(); $('explore').click() }
 })
+
+// Fullscreen Wall Mode ('M' or header expand button).
+async function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen()
+      announce('Fullscreen wall mode · Press Esc or M to exit')
+    } else {
+      await document.exitFullscreen()
+    }
+  } catch {
+    announce('Fullscreen unavailable in this window')
+  }
+}
+function syncFullscreenUI() {
+  const btn = $('fullscreenBtn')
+  if (!btn) return
+  const fs = !!document.fullscreenElement
+  btn.ariaPressed = String(fs)
+  btn.innerHTML = icon(fs ? 'compress' : 'expand')
+  btn.title = btn.ariaLabel = fs ? 'Exit fullscreen (M)' : 'Fullscreen (M)'
+  document.body.classList.toggle('is-fullscreen', fs)
+}
+if ($('fullscreenBtn')) $('fullscreenBtn').onclick = toggleFullscreen
+document.addEventListener('fullscreenchange', syncFullscreenUI)
+syncFullscreenUI()
+
+// Minimal Keyboard Shortcuts Cheatsheet ('?').
+function openShortcuts() {
+  const dlg = $('shortcutsDialog')
+  if (!dlg) return
+  volumePanel(false)
+  if (!dlg.open) dlg.showModal()
+}
 
 // Ambient visualizer mode switcher ('horizon' | 'orbital' | 'aurora' | 'off').
 function setVizMode(mode) {

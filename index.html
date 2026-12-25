@@ -61,9 +61,10 @@
   <header>
     <div class="wordmark">Elsewhere</div>
     <nav aria-label="Listening controls">
-      <button id="explore" data-icon="radio"><span>Stations</span><kbd aria-hidden="true">/</kbd></button>
-      <button id="still" data-icon="moon" aria-pressed="false"><span>Stillness</span><kbd aria-hidden="true">S</kbd></button>
-      <button id="focus" data-icon="clock"><span>Focus</span><kbd aria-hidden="true">F</kbd></button>
+      <button id="explore" data-icon="radio" aria-label="Stations"><span>Stations</span><kbd aria-hidden="true">/</kbd></button>
+      <button id="still" data-icon="moon" aria-label="Stillness" aria-pressed="false"><span>Stillness</span><kbd aria-hidden="true">S</kbd></button>
+      <button id="focus" data-icon="clock" aria-label="Focus"><span>Focus</span><kbd aria-hidden="true">F</kbd></button>
+      <button id="fullscreenBtn" type="button" data-icon="expand" aria-label="Fullscreen (M)" aria-pressed="false" title="Fullscreen (M)"></button>
       <button id="cmdBtn" type="button" aria-label="Command palette" title="Command palette (Ctrl+K)"><span>⌘K</span></button>
     </nav>
   </header>
@@ -420,6 +421,29 @@
       </div>
     </form>
     <div id="customQuoteList"></div>
+  </dialog>
+
+  <dialog id="shortcutsDialog" aria-labelledby="shortcutsTitle">
+    <div class="heading"><h2 id="shortcutsTitle">Shortcuts</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <div class="shortcut-grid">
+      <div class="sc-row"><kbd>Ctrl / ⌘K</kbd><span>Command palette</span></div>
+      <div class="sc-row"><kbd>/</kbd><span>Stations, Atlas, Audius &amp; Spotify</span></div>
+      <div class="sc-row"><kbd>Space</kbd><span>Play or pause (smooth fade)</span></div>
+      <div class="sc-row"><kbd>← / →</kbd><span>Previous or next station / track</span></div>
+      <div class="sc-row"><kbd>S</kbd><span>Toggle Stillness</span></div>
+      <div class="sc-row"><kbd>F</kbd><span>Focus timer &amp; Breathwork</span></div>
+      <div class="sc-row"><kbd>V</kbd><span>Cycle visualizer mode</span></div>
+      <div class="sc-row"><kbd>M</kbd><span>Toggle fullscreen wall mode</span></div>
+      <div class="sc-row"><kbd>?</kbd><span>Show this cheatsheet</span></div>
+      <div class="sc-row"><kbd>Esc</kbd><span>Close overlays or exit mode</span></div>
+    </div>
+    <div class="section-rule"><span>Hidden interactions</span></div>
+    <div class="shortcut-grid compact">
+      <div class="sc-row"><kbd>Double-click</kbd><span>Wish star or floating lantern</span></div>
+      <div class="sc-row"><kbd>Click art</kbd><span>Water ripples or warm embers</span></div>
+      <div class="sc-row"><kbd>Scroll player</kbd><span>Fine volume adjustment</span></div>
+      <div class="sc-row"><kbd>Drop files</kbd><span>Import local MP3 / WAV / FLAC</span></div>
+    </div>
   </dialog>
 
   <dialog id="commandPalette" aria-label="Command palette">
