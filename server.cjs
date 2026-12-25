@@ -4,9 +4,15 @@ const path = require('node:path')
 const {execFile}=require('node:child_process')
 const port=5197
 const root='http://127.0.0.1:'+port
-const files=new Set('index.html style.css scenes.js d3.min.js data.js app.js camera.js room.js ambience.js tokyo.png coast.png'.split(' '))
-for(const name of fs.readdirSync(path.join(__dirname,'assets')))if(/\.(png|woff2|js|wav|txt)$/.test(name))files.add('assets/'+name)
-const types={wav:'audio/wav',woff2:'font/woff2',txt:'text/plain',html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript; charset=utf-8',png:'image/png'}
+const files=new Set('index.html style.css focus.js data.js app.js'.split(' '))
+for(const name of ['geist','geist-mono','instrument-serif']){
+ files.add('assets/'+name+'.woff2')
+ files.add('assets/'+name+'-license.txt')
+}
+for(const name of ['ramen.png','train.png','library.png','cloud.png','rain.wav','atmosphere.js','illustrations.js']){
+ files.add('assets/'+name)
+}
+const types={png:'image/png',wav:'audio/wav',woff2:'font/woff2',txt:'text/plain',html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript; charset=utf-8'}
 const open=()=>execFile('rundll32.exe',['url.dll,FileProtocolHandler',root],{windowsHide:true})
 const server=http.createServer((req,res)=>{
  const name=req.url.split('?')[0].slice(1)||'index.html'

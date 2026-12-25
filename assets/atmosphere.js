@@ -12,10 +12,10 @@ function animateAtmosphere(){
  let last=0,empty=true
  function frame(ms){
   requestAnimationFrame(frame)
-  const enabled=prefs.mode==='art'&&visibleArt&&motionAllowed()
-  if(!enabled&&empty||ms-last<(prefs.lowPower?65:32))return
+  const enabled=visibleArt && motionAllowed() && !document.hidden
+  if(!enabled&&empty||ms-last<(document.body.classList.contains('still')?48:32))return
   last=ms
-  const d=prefs.lowPower?.65:Math.min(1.4,devicePixelRatio)
+  const d=Math.min(1.4,devicePixelRatio)
   const w=Math.round(canvas.clientWidth*d),h=Math.round(canvas.clientHeight*d)
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   g.clearRect(0,0,w,h)
@@ -27,7 +27,7 @@ function animateAtmosphere(){
   const id=visibleArt.id,t=ms/1000
   painters[id]?.(g,t)
   painters.weather?.(g,t,id,effect())
-  if(!prefs.lowPower)grain(g,t)
+  grain(g,t)
   g.restore()
  }
  requestAnimationFrame(frame)
@@ -79,7 +79,7 @@ painters.weather=(g,t,id,weather)=>{
 let nextCar=0,passStart=-10
 painters.ramen=(g,t)=>{
  if(t>nextCar){
-  if(nextCar){passStart=t;passingCar()}
+  if(nextCar)passStart=t
   nextCar=t+17+Math.random()*48
  }
  const pass=(t-passStart)/5

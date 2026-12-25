@@ -1,136 +1,99 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preload" as="image" href="assets/ramen.png">
-<title>Elsewhere · Listening rooms</title><link rel="stylesheet" href="style.css"></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#11141c">
+  <title>Elsewhere · Radio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
 <body>
-<div id="arrival" aria-live="polite"><em></em><span></span></div>
-<div id="world"><div id="illustration" aria-hidden="true"><canvas id="atmosphere"></canvas></div><div id="scene"></div><div id="light"></div><div id="bulb"></div><div id="curtain"></div><canvas id="sky"></canvas><div id="shade"></div></div>
-<button id="exitLive">Exit cinema</button><div id="screen"><div id="mount"></div></div>
-<header>
-<button id="switchMode" aria-label="Switch listening mode"><strong><i class="wave"></i>Elsewhere</strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></svg></button>
-<nav>
-<button id="explore" data-i="globe" aria-label="Explore stations"><span>Explore</span></button>
-<button id="roomsBtn" data-i="window" aria-label="Choose a room"><span>Rooms</span></button>
-<button id="saved" data-i="heart" aria-label="Postcards and saved stations"></button>
-<button id="timerShortcut" data-i="clock" aria-label="Focus and sleep timer"></button>
-<button id="full" data-i="full" aria-label="Fullscreen"></button>
-<button id="menuBtn" data-i="more" aria-label="Listening tools"></button>
-</nav>
-</header>
-<main>
-<section id="quiet" aria-label="Stillness" hidden>
- <div id="quietFace">
-  <div id="quietLabel"></div>
-  <button id="quietTime" aria-label="Adjust timer"></button>
-  <div id="intentLine"></div>
-  <progress id="quietProgress" value="0" max="1" aria-label="Session progress"></progress>
- </div>
- <div id="quietActions">
-  <button id="quietPlay" data-i="play" aria-label="Play"></button>
-  <button id="quietOptions" data-i="clock" aria-label="Session settings"></button>
-  <button id="quietNotes" data-i="book" aria-label="Notebook"></button>
-  <button id="exitQuiet" data-i="close" aria-label="Leave Stillness"></button>
- </div>
-</section>
-<section id="deck" aria-label="Scene player">
- <div id="glass">
- <div id="quick">
-  <button id="backStation" data-i="prev" aria-label="Previous station"></button>
-  <button id="skipStation" data-i="next" aria-label="Next station"></button>
-  <button id="quickMute" data-i="sound" aria-label="Mute radio"></button>
-  <input type="range" id="quickVolume" aria-label="Station volume">
- </div>
- <div id="capsule">
-  <button id="soundscape" aria-label="Weather and sound mixer" data-i="rain"></button>
-  <button id="sceneName" aria-label="Choose a scene"></button>
-  <span aria-hidden="true">/</span>
-  <button id="tuner" aria-label="Explore radio stations"><i id="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></i><span></span></button>
-  <button id="go" aria-label="Play"></button>
- </div>
- </div>
- <div id="bookmarks" role="group" aria-label="Switch scene"></div>
-</section>
-<section class="place">
-<button id="country" class="eyebrow" aria-label="Choose a room"></button>
-<h1 id="city"></h1>
-<div class="details"><button id="time" aria-label="Timer"></button><b>·</b><button id="weather" aria-label="Window and ambience">Local weather</button></div>
-<a id="credit" target="_blank" rel="noopener"></a>
-</section>
-<div id="props"><button id="wall" class="spot" data-tip="Set a timer" aria-label="Wall clock"><i></i><b></b></button><button class="spot" data-tip="Spin the globe" aria-label="Travel globe" id="atlas"><canvas width="256" height="256" id="orb"></canvas><i></i></button>
-<button class="spot" id="lamp" data-tip="Adjust lamp" aria-label="Adjust lamp"></button>
-<button class="spot" id="cup" data-tip="Focus session" aria-label="Focus session"></button>
-<button class="spot" id="window" data-tip="Open sound mixer" aria-label="Window sounds"></button>
-<button class="spot" id="book" data-tip="Notebook" aria-label="Notebook"></button>
-</div>
-<div id="livebar"><span id="localLive"></span><span id="liveState" aria-live="polite"></span><button id="location"></button><button id="changeCam" data-i="arrow" aria-label="Next camera"></button></div>
-<div id="receiver">
-<div id="shadow"></div>
-<div id="backup"><i></i></div><canvas id="model"></canvas>
-<button id="list" aria-label="Choose a station"><span id="station"></span><span class="row"><span id="state"></span><i id="bars"></i></span></button>
-<button id="prev" class="key" data-i="prev" aria-label="Previous station"></button>
-<button id="play" class="key" aria-label="Play"></button>
-<button id="next" class="key" data-i="next" aria-label="Next station"></button>
-<div id="knob"><input id="level" type="range" aria-label="Radio volume" value="65"><i></i></div>
-</div>
-<div class="liveKeys"><button id="miniPlay"></button><span id="miniTitle"></span><button id="liveMix" data-i="sound" aria-label="Volume"></button><button id="wideCam" data-i="cinema" aria-label="Cinema view"></button><button id="miniCam" data-i="camera" aria-label="City cameras"></button></div>
-<button id="remaining" hidden></button>
-<div id="notice" role="status"></div>
-</main>
-<dialog id="modes">
-<div class="top"><h2>Listening mode</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<button id="toRadio" data-i="sound"><span>Elsewhere<small>Illustrations and radio</small></span></button>
-<button id="toQuiet" data-i="moon"><span>Stillness<small>Focus, take notes or just listen</small></span></button>
-<button id="toWindows" data-i="window"><span>Windows<small>Live city cameras</small></span></button>
-</dialog>
-<dialog id="rooms"><div class="top"><h2>Choose a scene</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<div class="tabs"><button id="artTab">Illustrations</button><button id="roomTab">Vintage rooms</button><button id="cameras" data-i="camera">Windows</button></div>
-<div id="artCards"></div>
-<div id="roomCards"></div>
-<p id="sceneHint"></p>
-<div class="actions"><button id="daily">Daily escape</button><button id="sunset">Follow sunset</button><button id="random" data-i="random">Surprise me</button></div></dialog>
-<dialog id="menu"><div class="top"><h2>Listening tools</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<div class="grid"><button id="findScene" data-i="window">Scenes</button><button id="findRadio" data-i="globe">Stations</button><button id="expand" data-i="full">Fullscreen</button><button id="like" data-i="heart">Save station</button><button id="saveRoom" data-i="window">Postcards</button><button id="mixer" data-i="wind">Sound mixer</button><button id="clock" data-i="clock">Stillness & sleep</button><button id="notesBtn" data-i="book">Notebook</button><button id="focus" data-i="cinema">Immerse</button><button id="mode" data-i="camera">Live window</button><button id="photoBtn" data-i="pin">City photo</button></div>
-<label>Desk lamp<input type="range" id="lampLevel"></label>
-<label>Automatic lighting<input id="autoLamp" type="checkbox"></label>
-<label>Clock & globe<input type="checkbox" id="objects"></label><label>Mechanical clicks<input id="clicks" type="checkbox"></label>
-<label>Low power<input id="lowPower" type="checkbox"></label>
-<label>Interface sounds<input id="uiSounds" type="checkbox"></label>
-<label>Gentle motion<input id="motion" type="checkbox"></label>
-<label>Hide controls when idle<input id="idle" type="checkbox"></label>
-<p>S toggles Stillness and N opens the notebook. Space plays or pauses. Use ← and → for illustrations, F for fullscreen and H to hide controls. Esc brings them back.</p></dialog>
-<dialog id="soundPanel"><div class="top"><h2>Sound mixer</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<p id="forecast" aria-live="polite"></p>
-<label>Radio<input type="range" id="musicLevel"></label>
-<label>Open window<input id="openWindow" type="checkbox"></label>
-<label>Follow local weather<input id="follow" type="checkbox"></label>
-<section id="lightDesk">
-<label>Light<select id="lightMode"><option value="original">Original</option><option value="local">Station daylight</option><option value="frozen">Freeze time</option><option value="cycle">Day cycle</option></select></label>
-<div id="timeDial" hidden><div><span id="phase"></span><output id="dialTime" for="sunDial"></output></div>
-<input type="range" id="sunDial" min="0" max="1439" step="1" aria-label="Time of day">
-<label id="speedRow">Full day in<select id="dayLength"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option></select></label></div>
-</section>
-<label>Scene weather<select id="conditions"><option value="auto">Local weather</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Mist</option><option value="clear">Clear</option></select></label>
-<div class="actions"><button id="ambient">Listen to ambience</button><button id="mute">Mute radio</button></div>
-<details id="layersPanel"><summary>Sound layers</summary><div id="mixers"></div></details>
-</dialog>
-<dialog id="timerPanel"><div class="top"><h2>Stillness</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<div class="tabs" id="timerModes"><button data-timer="Focus">Focus</button><button data-timer="Break">Break</button><button data-timer="Sleep">Sleep</button></div>
-<div id="readTime"></div>
-<input id="intention" type="text" maxlength="90" placeholder="What are you working on?" aria-label="Session intention">
-<label>Show clock between sessions<input type="checkbox" id="showClock"></label>
-<label>Start a 5-minute break after focus<input type="checkbox" id="autoBreak"></label><label>Minutes<input type="number" min="1" max="240" id="minutes" value="25"></label>
-<div class="actions"><button id="begin">Start</button><button id="cancelTimer">Reset</button><button id="enterQuiet">Enter Stillness</button></div><p id="sessionInfo"></p></dialog>
-<dialog id="notepad"><div class="top"><h2>Notebook</h2><button data-close data-i="close" aria-label="Close"></button></div><textarea id="notes" placeholder="Leave a thought here…" aria-label="Personal notes"></textarea><p id="notesStatus">Saved on this device</p></dialog>
-<dialog id="library"><div class="top"><h2>Postcards</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<form id="saveForm"><input id="spaceName" placeholder="Name this moment" aria-label="Name this moment" maxlength="60"><button>Save postcard</button></form>
-<div id="spaces"></div><button id="undoCard" hidden>Undo removal</button><div class="actions"><button id="addStation" data-i="heart">Save station</button><button id="favorites">Saved stations</button></div></dialog>
-<dialog id="views"><div class="top"><h2>Windows</h2><button id="dismiss" data-i="close" aria-label="Close"></button></div><div id="feedList"></div><aside>Camera availability varies. Radio continues when a camera goes offline.</aside></dialog>
-<dialog id="panel"><div class="top"><h2 id="heading"></h2><button id="close" data-i="close" aria-label="Close"></button></div>
-<div class="browse"><div id="map"><canvas width="760" height="760" id="earth"></canvas><p>Drag to spin · Select a dot to explore</p></div>
-<section><input type="search" id="search" placeholder="Search city, country, station or genre" aria-label="Search stations"><p id="count"></p><div id="results"></div></section></div>
-<aside>Stations from <a href="https://www.radio-browser.info/" target="_blank">Radio Browser</a> · Nearby places from <a href="https://www.geonames.org/" target="_blank">GeoNames</a> (CC BY 4.0) · Weather by <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a></aside>
-</dialog>
+  <div id="backdrop" aria-hidden="true"><canvas id="atmosphere"></canvas></div>
+  <header>
+    <div class="wordmark">Elsewhere</div>
+    <nav aria-label="Listening controls">
+      <button id="explore" data-icon="radio">Stations</button>
+      <button id="still" data-icon="moon" aria-pressed="false">Stillness</button>
+      <button id="focus" data-icon="clock"><span>Focus</span></button>
+    </nav>
+  </header>
 
-<audio id="radio" preload="none"></audio>
-<script src="d3.min.js"></script><script src="data.js"></script><script src="scenes.js"></script><script src="camera.js"></script><script src="ambience.js"></script><script src="room.js"></script><script src="assets/elsewhere.js"></script><script src="assets/experience.js"></script><script src="app.js"></script><script src="assets/atmosphere.js"></script>
-</body></html>
+  <main>
+    <section id="quiet" aria-label="Stillness" hidden>
+      <div id="phase"></div>
+      <button id="time" aria-label="Open focus timer"></button>
+      <div id="purpose"></div>
+      <progress id="progress" max="1" value="0" aria-label="Session progress"></progress>
+    </section>
+  </main>
+
+  <footer>
+    <div id="status" role="status"></div>
+    <div id="player" role="group" aria-label="Radio controls">
+      <div id="levels" hidden>
+        <div class="transport">
+          <button id="prev" data-icon="prev" aria-label="Previous station"></button>
+          <div class="tuned"><b id="tunedName"></b><span id="location"></span></div>
+          <button id="next" data-icon="next" aria-label="Next station"></button>
+          <button id="like" data-icon="heart" aria-label="Save station"></button>
+        </div>
+        <div class="mix">
+          <button id="mute" data-icon="sound" aria-label="Mute radio"></button>
+          <label for="level">Radio</label>
+          <input id="level" type="range" min="0" max="100">
+          <output for="level" id="percent"></output>
+          <button id="rainToggle" data-icon="rain" aria-label="Play rain" aria-pressed="false"></button>
+          <label for="rain">Rain</label>
+          <input id="rain" type="range" min="0" max="100" value="34">
+          <output for="rain" id="rainValue"></output>
+        </div>
+      </div>
+      <div id="capsule">
+        <button id="volume" data-icon="rain" aria-label="Radio and rain controls" aria-expanded="false" aria-controls="levels"></button>
+        <button id="artName" aria-label="Choose illustration"></button>
+        <span class="slash" aria-hidden="true">/</span>
+        <button id="station" aria-label="Browse stations">
+          <span id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span id="stationName"></span>
+        </button>
+        <button id="play" data-icon="play" aria-label="Play"></button>
+      </div>
+    </div>
+    <div id="dots" role="group" aria-label="Illustrations"></div>
+  </footer>
+  <dialog id="gallery" aria-labelledby="galleryTitle">
+    <div class="heading"><h2 id="galleryTitle">Illustrations</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <div id="prints"></div>
+  </dialog>
+
+  <dialog id="directory" aria-labelledby="directoryTitle">
+    <div class="heading"><h2 id="directoryTitle">Stations</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <input type="search" id="search" autocomplete="off" placeholder="Station, city, country or genre" aria-label="Search stations" autofocus>
+    <div class="filters">
+      <button id="all" aria-pressed="true">All stations</button>
+      <button id="saved" aria-pressed="false" data-icon="heart">Saved</button>
+      <span id="count" aria-live="polite"></span>
+    </div>
+    <div id="results"></div>
+    <small>Directory by <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a> · Locations by <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</small>
+  </dialog>
+
+  <dialog id="session" aria-labelledby="sessionTitle">
+    <div class="heading"><h2 id="sessionTitle">Focus</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+    <div id="sessionModes" class="filters">
+      <button data-mode="Focus">Focus</button><button data-mode="Break">Break</button>
+    </div>
+    <div id="readTime"></div>
+    <input id="intention" type="text" maxlength="90" placeholder="What are you working on?" aria-label="Focus intention">
+    <label>Minutes<input type="number" min="1" max="240" id="minutes" inputmode="numeric"></label>
+    <label>Automatic 5-minute break<input type="checkbox" id="autoBreak"></label>
+    <div class="actions"><button id="begin">Start focus</button><button id="reset">Reset</button></div>
+  </dialog>
+
+  <script src="data.js"></script>
+  <script src="focus.js"></script>
+  <script src="app.js"></script>
+  <script src="assets/illustrations.js"></script>
+  <script src="assets/atmosphere.js"></script>
+</body>
+</html>
