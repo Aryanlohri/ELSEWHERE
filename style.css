@@ -350,3 +350,12 @@ dialog input[type=checkbox]:checked{background:#f9d9b6}
 dialog input[type=checkbox]:checked:before{background:#30241d;transform:translateX(15px)}
 dialog select,dialog textarea,dialog input:not([type=range],[type=checkbox]){background:#0d0e12}
 @media(forced-colors:active){dialog input[type=checkbox]{appearance:auto}dialog input[type=checkbox]:before{display:none}}
+
+@media(max-width:420px){
+ #rooms .tabs{flex-wrap:nowrap;gap:5px}
+ #rooms .tabs button{flex:1;white-space:nowrap;padding:10px 4px;font-size:11px}
+ #rooms .tabs svg{display:none}
+ #rooms .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:0}
+ #rooms .actions button{font-size:12px}
+ #rooms #random{grid-column:1/-1}
+}
