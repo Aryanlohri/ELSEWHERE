@@ -225,3 +225,8 @@ body.video #remaining{bottom:2%;max-width:16vw}
  #shade{background:linear-gradient(#0d08058a,transparent 65%),linear-gradient(100deg,#10080173,transparent 65%)}
 }
 .cinema .liveKeys,.cinema #livebar{display:none}
+
+@font-face{font-family:Geist;src:url(assets/geist.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Inter;src:url(assets/inter.woff2);font-weight:100 900;font-display:swap}
+:root{font-family:Inter,Arial,sans-serif}
+header strong,dialog h2{font:550 24px Geist,Inter,sans-serif;letter-spacing:-.05em}
