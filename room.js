@@ -139,7 +139,7 @@ function renderSaved(){
   b.textContent=s.name;del.innerHTML=icon('close');del.title='Remove '+s.name;del.ariaLabel=del.title
   del.onclick=()=>{spaces.splice(i,1);save('spaces',spaces);renderSaved()}
   b.onclick=()=>{
-   closePanels();prefs=structuredClone(s.settings)
+   closePanels();prefs={art:artwork().id,...structuredClone(s.settings)}
    desired=feeds.find(f=>f.id===s.feed)
    queue=stations;tune(stations.find(t=>t.url===s.station)||stations[0],true,audio.hasAttribute('src'),true)
   }
