@@ -35,7 +35,8 @@ function syncDeck(){
  const a=artwork()
  for(const [i,b] of [...$('bookmarks').children].entries())b.ariaPressed=String(illustrations[i]===a)
  $('sceneName').textContent=a.name
- $('tuner').lastElementChild.textContent=current.name
+ const aliases={'Venice Classic Radio Auditorium':'Venice Classic','SomaFM Groove Salad (128k MP3)':'Groove Salad'}
+ $('tuner').lastElementChild.textContent=aliases[current.name]||current.name
  $('tuner').title=current.name+' · '+current.city+', '+current.country+' · Explore stations'
  $('soundscape').innerHTML=icon(effect()==='rain'?'rain':['snow','cloud','fog'].includes(effect())?'cloud':a.id==='cloud'?'sun':'moon')
 }
