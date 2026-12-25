@@ -33,12 +33,25 @@ async function paintScene(scene){
 
 function syncDeck(){
  const a=artwork()
+ for(const [i,b] of [...$('bookmarks').children].entries())b.ariaPressed=String(illustrations[i]===a)
  $('sceneName').textContent=a.name
  $('tuner').lastElementChild.textContent=current.name
  $('tuner').title=current.name+' · '+current.city+', '+current.country+' · Explore stations'
  $('soundscape').innerHTML=icon(effect()==='rain'?'rain':['snow','cloud','fog'].includes(effect())?'cloud':a.id==='cloud'?'sun':'moon')
 }
+function visit(a){
+ closePanels()
+ if(prefs.mode==='art'&&a===artwork())return
+ queue=stations
+ tune(preset(a),true,audio.hasAttribute('src'),true)
+}
 function bindDeck(){
+ for(const a of illustrations){
+  const dot=document.createElement('button')
+  dot.ariaLabel=dot.title=a.name
+  dot.onclick=()=>visit(a)
+  $('bookmarks').append(dot)
+ }
  $('sceneName').onclick=()=>openPanel('rooms')
  $('tuner').onclick=()=>browse(false)
  $('go').onclick=()=>$('play').click()

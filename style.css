@@ -270,3 +270,9 @@ body:not(.art) #deck{display:none}
  #tuner span{max-width:25vw}
  #go,#soundscape{flex-basis:38px;height:38px}
 }
+
+#bookmarks{display:flex;justify-content:center;margin-top:5px}
+#bookmarks button{width:26px;height:36px;padding:0}
+#bookmarks button:after{content:"";width:6px;height:6px;border-radius:50%;background:#ffffff60;box-shadow:0 1px 4px #0006;transition:background .4s,transform .4s}
+#bookmarks button:hover:after{background:#ffffffbf;transform:scale(1.25)}
+#bookmarks [aria-pressed=true]:after{background:#fff;transform:scale(1.48)}
