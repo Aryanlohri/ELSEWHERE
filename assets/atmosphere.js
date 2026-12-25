@@ -71,3 +71,14 @@ painters.weather=(g,t,id,weather)=>{
  }
  g.restore()
 }
+
+painters.ramen=(g,t)=>{
+ g.globalCompositeOperation='screen'
+ for(let i=0;i<8;i++)halo(g,421+i*111.45,347,77,'#ff7527',.17+.065*Math.sin(i+t*2.1)+.027*Math.cos(i*5+t*5))
+ for(let i=0;i<38;i++){
+  const p=(t*.26+i/38)%1
+  const x=792+Math.sin(i*8)*14+p*17*Math.sin(6*p+t*1.5)
+  halo(g,x,523-p*118,9+p*26,'#fff3db',.042*Math.sin(p*Math.PI))
+ }
+ g.globalCompositeOperation='source-over'
+}
