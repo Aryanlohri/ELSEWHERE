@@ -44,6 +44,7 @@ $('like').onclick=$('addStation').onclick=()=>{
 }
 function state(label,active=false){
  $('state').textContent=label
+ if(!active)for(const bar of $('signal').children)bar.style.height=''
  $('go').classList.toggle('loading',label==='TUNING')
  if(prefs.mode==='art'&&['NO SIGNAL','TRY NEXT'].includes(label))notify('Station unavailable · Try another')
  for(const id of ['miniPlay','play','go']){
@@ -57,13 +58,14 @@ function clearFade(){
  if(retiring){retiring.pause();retiring.removeAttribute('src');retiring.load();retiring=null}
 }
 function stopRadio(label='PAUSED'){
+ releaseMeter()
  clearTimeout(timer);clearFade();audio.pause();audio.removeAttribute('src');audio.load();state(label);adjust()
 }
 function start(){
  initSound()
  audio.volume=retiring?0:fadeFactor*prefs.volume/100
  audio.src=current.url
- state('TUNING',true)
+ state('TUNING',true);adjust()
  timer=setTimeout(()=>stopRadio('NO SIGNAL'),18000)
  let at=current
  audio.play().catch(e=>{if(e.name!=='AbortError'&&current===at)stopRadio('TRY NEXT')})
@@ -71,12 +73,12 @@ function start(){
 function bindAudio(){
  audio.onplaying=()=>{
   clearInterval(fadeId)
-  clearTimeout(timer);state(current.city.toUpperCase(),true);adjust()
-  if(retiring){
-   const begin=performance.now(),prior=retiring.volume
+  clearTimeout(timer);state(current.city.toUpperCase(),true);adjust();attachMeter()
+  if(retiring||audio.volume===0){
+   const begin=performance.now(),prior=retiring?.volume||0
    fadeId=setInterval(()=>{
-    const f=Math.min(1,(performance.now()-begin)/1000)
-    audio.volume=prefs.volume/100*fadeFactor*f;retiring.volume=prior*(1-f)
+    const f=(1-Math.cos(Math.PI*Math.min(1,(performance.now()-begin)/1600)))/2
+    audio.volume=prefs.volume/100*fadeFactor*f;if(retiring)retiring.volume=prior*(1-f)
     if(f===1)clearFade()
    },30)
   }
@@ -90,8 +92,14 @@ function tune(s,record=true,autoplay=true,explicit=false){
  if(record&&current){historyStack.push(current);future=[]}
  if(autoplay&&!audio.paused&&audio.readyState>=2){
   clearFade();clearTimeout(timer)
-  retiring=audio;retiring.onplaying=retiring.onerror=retiring.onended=null
+  releaseMeter();retiring=audio;retiring.onplaying=retiring.onerror=retiring.onended=null
   audio=new Audio();audio.muted=retiring.muted;bindAudio()
+  const prior=retiring.volume,begin=performance.now()
+  fadeId=setInterval(()=>{
+   const progress=Math.min(1,(performance.now()-begin)/1550)
+   retiring.volume=prior*(1-progress)**2
+   if(progress===1)clearFade()
+  },30)
  }else stopRadio('READY')
  current=s
  if(!explicit&&prefs.mode!=='art'){

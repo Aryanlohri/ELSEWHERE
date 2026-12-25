@@ -27,6 +27,7 @@ function animateAtmosphere(){
   const id=visibleArt.id,t=ms/1000
   painters[id]?.(g,t)
   painters.weather?.(g,t,id,effect())
+  if(!prefs.lowPower)grain(g,t)
   g.restore()
  }
  requestAnimationFrame(frame)
@@ -57,7 +58,10 @@ painters.weather=(g,t,id,weather)=>{
  }
  if(weather==='rain'){
   g.lineWidth=1.1
+  const density=.75+.14*Math.sin(t*.125)+.11*Math.cos(t*.307)
+  let count=0
   for(const [a,b,z] of motes){
+   if(++count>motes.length*density)break
    const y=(b+t*(.65+z*.53))%1*980-55
    const x=a*1680-40+y*.024
    g.strokeStyle='#d4e5ff';g.globalAlpha=.07+.36*z*z
@@ -72,13 +76,29 @@ painters.weather=(g,t,id,weather)=>{
  g.restore()
 }
 
+let nextCar=0,passStart=-10
 painters.ramen=(g,t)=>{
+ if(t>nextCar){
+  if(nextCar){passStart=t;passingCar()}
+  nextCar=t+17+Math.random()*48
+ }
+ const pass=(t-passStart)/5
+ if(pass<1){
+  halo(g,pass*2300-350,620,430,'#ffe7bb',.2*Math.sin(Math.PI*pass))
+  halo(g,pass*2100-260,850,245,'#ffbea0',.14*Math.sin(Math.PI*pass))
+ }
+ for(const [x,y,z] of motes.slice(0,90)){
+  const u=1600*x,v=738+162*y
+  g.fillStyle='#ffc482';g.globalAlpha=.12*Math.max(0,Math.sin(t*3.1+z*34))
+  g.fillRect(u+4*Math.cos(t+z*14),v,5+27*z,1)
+ }
+ g.globalAlpha=1
  g.globalCompositeOperation='screen'
- for(let i=0;i<8;i++)halo(g,421+i*111.45,347,77,'#ff7527',.17+.065*Math.sin(i+t*2.1)+.027*Math.cos(i*5+t*5))
+ for(let i=0;i<8;i++)halo(g,421+i*111.45+4*Math.sin(t*1.45+i*.3),347,77,'#ff7527',.17+.065*Math.sin(i+t*2.1)+.027*Math.cos(i*5+t*5))
  for(let i=0;i<38;i++){
   const p=(t*.26+i/38)%1
   const x=792+Math.sin(i*8)*14+p*17*Math.sin(6*p+t*1.5)
-  halo(g,x,523-p*118,9+p*26,'#fff3db',.042*Math.sin(p*Math.PI))
+  halo(g,x,523-p*(118+10*Math.sin(t*.4)),9+p*26,'#fff3db',.042*Math.sin(p*Math.PI))
  }
  g.globalCompositeOperation='source-over'
 }
@@ -112,4 +132,22 @@ painters.library=(g,t)=>{
   halo(g,x,y,105,'#ff9828',.17+.05*Math.sin(4*t+x)+.04*Math.cos(8.7*t+y))
  }
  if(effect()==='rain')halo(g,876,162,648,'#bfdbff',.15*Math.exp(-(((t%28-7)*3)**2)))
+}
+
+const grainTile=document.createElement('canvas')
+grainTile.width=grainTile.height=160
+const grainContext=grainTile.getContext('2d')
+const noise=grainContext.createImageData(160,160)
+for(let i=0;i<noise.data.length;i+=4){
+ noise.data[i]=noise.data[i+1]=noise.data[i+2]=Math.random()*255
+ noise.data[i+3]=255
+}
+grainContext.putImageData(noise,0,0)
+let grainPattern
+function grain(g,t){
+ grainPattern??=g.createPattern(grainTile,'repeat')
+ g.save();g.globalAlpha=.023;g.globalCompositeOperation='soft-light'
+ const step=Math.floor(t*8)
+ g.translate(-step*51%160,-step*31%160)
+ g.fillStyle=grainPattern;g.fillRect(0,0,1760,1060);g.restore()
 }

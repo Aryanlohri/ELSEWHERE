@@ -120,6 +120,7 @@ function setLevel(n,unmute=true){
  $('knob').style.setProperty('--turn',(prefs.volume*2.7-135)+'deg')
  audio.volume=prefs.volume/100*fadeFactor
  if(unmute)audio.muted=false
+ if(retiring)retiring.muted=audio.muted
  $('mute').textContent=audio.muted?'Unmute radio':'Mute radio'
  $('quickVolume').value=prefs.volume
  $('quickVolume').style.setProperty('--volume',prefs.volume+'%')
