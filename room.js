@@ -67,7 +67,7 @@ function renderPlace(){
  }
  if(motionAllowed()&&prefs.mode!=='art')$('world').animate([{opacity:.35},{opacity:1}],{duration:780,easing:'ease-out'})
  document.body.dataset.room=room().id
- $('mode').innerHTML=icon('camera')+(live?'Cinematic room':'Live window')
+ $('mode').innerHTML=icon('camera')+(live?'Vintage room':'Windows')
  $('roomCards').querySelectorAll('button').forEach(b=>b.classList.toggle('chosen',!photoMode&&!live&&b.dataset.room===p.id))
  syncPrefs();persist()
 }
@@ -169,6 +169,7 @@ const seconds=()=>task.end?Math.max(0,Math.ceil((task.end-Date.now())/1000)):tas
 function drawTimer(){
  const n=seconds(),str=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
  $('readTime').textContent=str
+ drawStillness(str,n)
  $('remaining').hidden=!task.end
  $('remaining').textContent=task.mode+'  '+str
  $('begin').textContent=task.end?'Pause':task.remaining<task.duration*60?'Resume':'Start'
@@ -186,7 +187,12 @@ function drawTimer(){
    ping.frequency.value=622;vol.gain.value=.055;vol.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+1.2)
    ping.connect(vol).connect(ac.destination);ping.start();ping.stop(ac.currentTime+1.3)
   }
-  wake();notify(task.mode+' complete');drawTimer()
+  const finished=task.mode
+  if(finished==='Focus'&&read('autoBreak',false)){
+   task={mode:'Break',duration:5,remaining:300,end:Date.now()+300000}
+   save('focusTask',task)
+  }
+  wake();notify(finished==='Focus'?'Focus complete · Time to stretch':finished+' complete');drawTimer()
  }
 }
 function setupTimer(){
@@ -198,7 +204,7 @@ function setupTimer(){
  $('begin').onclick=()=>{
   initSound()
   if(task.end){task.remaining=seconds();task.end=0}
-  else{task.end=Date.now()+task.remaining*1000;closePanels()}
+  else{task.end=Date.now()+task.remaining*1000;closePanels();wake()}
   save('focusTask',task);drawTimer()
  }
  $('cancelTimer').onclick=()=>{task.end=0;task.remaining=task.duration*60;save('focusTask',task);drawTimer()}
@@ -208,9 +214,10 @@ let idleTimer
 function wake(){
  document.body.classList.remove('idle');clearTimeout(idleTimer)
  idleTimer=setTimeout(()=>{
+  if(document.body.classList.contains('still')&&!document.querySelector('dialog[open]')){document.body.classList.add('idle');return}
   if(prefs.mode==='art'&&!audio.hasAttribute('src')&&!alone&&!task.end)return
   if((prefs.idle||task.end&&task.mode==='Focus')&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('video'))document.body.classList.add('idle')
- },task.end?7000:30000)
+ },document.body.classList.contains('still')?4500:task.end?7000:30000)
 }
 function setupRooms(){
  reducedMotion.addEventListener('change',syncPrefs)
@@ -298,15 +305,20 @@ function setupRooms(){
   if(e.target.closest('.key,#lamp'))mechanical()
  })
  document.addEventListener('dblclick',e=>{
-  if(prefs.mode==='art'&&!e.target.closest('dialog,button,input,#deck,header'))$('focus').click()
+  if(!document.body.classList.contains('still')&&prefs.mode==='art'&&!e.target.closest('dialog,button,input,#deck,header'))$('focus').click()
  })
  for(const ev of ['pointermove','keydown','pointerdown','wheel'])document.addEventListener(ev,wake)
  document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return
-  if(e.key==='Escape')document.body.classList.remove('cinema')
+  if(e.key==='Escape'){
+   document.body.classList.remove('cinema')
+   if(document.body.classList.contains('still')){setStillness(false);return}
+  }
   if(e.code==='Space'&&!e.target.closest('input,button')){e.preventDefault();$('play').click()}
   if(e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,textarea,select'))return
-  if(['h','c'].includes(e.key.toLowerCase()))$('focus').click()
+  if(e.key.toLowerCase()==='s')setStillness(!document.body.classList.contains('still'))
+  if(e.key.toLowerCase()==='n')openPanel('notepad')
+  if(['h','c'].includes(e.key.toLowerCase())&&!document.body.classList.contains('still'))$('focus').click()
   if(e.key.toLowerCase()==='f')$('full').click()
   if(prefs.mode==='art'&&['ArrowLeft','ArrowRight'].includes(e.key)){
    e.preventDefault()
@@ -330,6 +342,7 @@ function setupRooms(){
  bindDeck();setupExperience()
  if(!prefs.art)first=preset(illustrations[0])
  tune(first,false,false,true);setupTimer();wake();startEffects()
+ if(read('stillness',false)&&prefs.mode!=='live')setStillness(true)
  if(read('visited',false)&&prefs.mode==='art')arrival('Welcome back')
  save('visited',true)
 }

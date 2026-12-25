@@ -7,7 +7,7 @@
 <div id="world"><div id="illustration" aria-hidden="true"><canvas id="atmosphere"></canvas></div><div id="scene"></div><div id="light"></div><div id="bulb"></div><div id="curtain"></div><canvas id="sky"></canvas><div id="shade"></div></div>
 <button id="exitLive">Exit cinema</button><div id="screen"><div id="mount"></div></div>
 <header>
-<strong><i class="wave"></i>Elsewhere</strong>
+<button id="switchMode" aria-label="Switch listening mode"><strong><i class="wave"></i>Elsewhere</strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></svg></button>
 <nav>
 <button id="explore" data-i="globe" aria-label="Explore stations"><span>Explore</span></button>
 <button id="roomsBtn" data-i="window" aria-label="Choose a room"><span>Rooms</span></button>
@@ -18,6 +18,20 @@
 </nav>
 </header>
 <main>
+<section id="quiet" aria-label="Stillness" hidden>
+ <div id="quietFace">
+  <div id="quietLabel"></div>
+  <button id="quietTime" aria-label="Adjust timer"></button>
+  <div id="intentLine"></div>
+  <progress id="quietProgress" value="0" max="1" aria-label="Session progress"></progress>
+ </div>
+ <div id="quietActions">
+  <button id="quietPlay" data-i="play" aria-label="Play"></button>
+  <button id="quietOptions" data-i="clock" aria-label="Session settings"></button>
+  <button id="quietNotes" data-i="book" aria-label="Notebook"></button>
+  <button id="exitQuiet" data-i="close" aria-label="Leave Stillness"></button>
+ </div>
+</section>
 <section id="deck" aria-label="Scene player">
  <div id="glass">
  <div id="quick">
@@ -62,14 +76,20 @@
 <button id="remaining" hidden></button>
 <div id="notice" role="status"></div>
 </main>
+<dialog id="modes">
+<div class="top"><h2>Listening mode</h2><button data-close data-i="close" aria-label="Close"></button></div>
+<button id="toRadio" data-i="sound"><span>Elsewhere<small>Illustrations and radio</small></span></button>
+<button id="toQuiet" data-i="moon"><span>Stillness<small>Focus, take notes or just listen</small></span></button>
+<button id="toWindows" data-i="window"><span>Windows<small>Live city cameras</small></span></button>
+</dialog>
 <dialog id="rooms"><div class="top"><h2>Choose a scene</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<div class="tabs"><button id="artTab">Illustrations</button><button id="roomTab">Vintage rooms</button><button id="cameras" data-i="camera">Live window</button></div>
+<div class="tabs"><button id="artTab">Illustrations</button><button id="roomTab">Vintage rooms</button><button id="cameras" data-i="camera">Windows</button></div>
 <div id="artCards"></div>
 <div id="roomCards"></div>
 <p id="sceneHint"></p>
 <div class="actions"><button id="daily">Daily escape</button><button id="sunset">Follow sunset</button><button id="random" data-i="random">Surprise me</button></div></dialog>
 <dialog id="menu"><div class="top"><h2>Listening tools</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<div class="grid"><button id="findScene" data-i="window">Scenes</button><button id="findRadio" data-i="globe">Stations</button><button id="expand" data-i="full">Fullscreen</button><button id="like" data-i="heart">Save station</button><button id="saveRoom" data-i="window">Postcards</button><button id="mixer" data-i="wind">Sound mixer</button><button id="clock" data-i="clock">Focus & sleep</button><button id="notesBtn" data-i="book">Notebook</button><button id="focus" data-i="cinema">Immerse</button><button id="mode" data-i="camera">Live window</button><button id="photoBtn" data-i="pin">City photo</button></div>
+<div class="grid"><button id="findScene" data-i="window">Scenes</button><button id="findRadio" data-i="globe">Stations</button><button id="expand" data-i="full">Fullscreen</button><button id="like" data-i="heart">Save station</button><button id="saveRoom" data-i="window">Postcards</button><button id="mixer" data-i="wind">Sound mixer</button><button id="clock" data-i="clock">Stillness & sleep</button><button id="notesBtn" data-i="book">Notebook</button><button id="focus" data-i="cinema">Immerse</button><button id="mode" data-i="camera">Live window</button><button id="photoBtn" data-i="pin">City photo</button></div>
 <label>Desk lamp<input type="range" id="lampLevel"></label>
 <label>Automatic lighting<input id="autoLamp" type="checkbox"></label>
 <label>Clock & globe<input type="checkbox" id="objects"></label><label>Mechanical clicks<input id="clicks" type="checkbox"></label>
@@ -93,15 +113,18 @@
 <div class="actions"><button id="ambient">Listen to ambience</button><button id="mute">Mute radio</button></div>
 <details id="layersPanel"><summary>Sound layers</summary><div id="mixers"></div></details>
 </dialog>
-<dialog id="timerPanel"><div class="top"><h2>Time for yourself</h2><button data-close data-i="close" aria-label="Close"></button></div>
+<dialog id="timerPanel"><div class="top"><h2>Stillness</h2><button data-close data-i="close" aria-label="Close"></button></div>
 <div class="tabs" id="timerModes"><button data-timer="Focus">Focus</button><button data-timer="Break">Break</button><button data-timer="Sleep">Sleep</button></div>
-<div id="readTime"></div><label>Minutes<input type="number" min="1" max="240" id="minutes" value="25"></label>
-<div class="actions"><button id="begin">Start</button><button id="cancelTimer">Reset</button></div><p id="sessionInfo"></p></dialog>
+<div id="readTime"></div>
+<input id="intention" type="text" maxlength="90" placeholder="What are you working on?" aria-label="Session intention">
+<label>Show clock between sessions<input type="checkbox" id="showClock"></label>
+<label>Start a 5-minute break after focus<input type="checkbox" id="autoBreak"></label><label>Minutes<input type="number" min="1" max="240" id="minutes" value="25"></label>
+<div class="actions"><button id="begin">Start</button><button id="cancelTimer">Reset</button><button id="enterQuiet">Enter Stillness</button></div><p id="sessionInfo"></p></dialog>
 <dialog id="notepad"><div class="top"><h2>Notebook</h2><button data-close data-i="close" aria-label="Close"></button></div><textarea id="notes" placeholder="Leave a thought here…" aria-label="Personal notes"></textarea><p id="notesStatus">Saved on this device</p></dialog>
 <dialog id="library"><div class="top"><h2>Postcards</h2><button data-close data-i="close" aria-label="Close"></button></div>
 <form id="saveForm"><input id="spaceName" placeholder="Name this moment" aria-label="Name this moment" maxlength="60"><button>Save postcard</button></form>
 <div id="spaces"></div><button id="undoCard" hidden>Undo removal</button><div class="actions"><button id="addStation" data-i="heart">Save station</button><button id="favorites">Saved stations</button></div></dialog>
-<dialog id="views"><div class="top"><h2>City cameras</h2><button id="dismiss" data-i="close" aria-label="Close"></button></div><div id="feedList"></div><aside>Camera availability varies. Radio continues when a camera goes offline.</aside></dialog>
+<dialog id="views"><div class="top"><h2>Windows</h2><button id="dismiss" data-i="close" aria-label="Close"></button></div><div id="feedList"></div><aside>Camera availability varies. Radio continues when a camera goes offline.</aside></dialog>
 <dialog id="panel"><div class="top"><h2 id="heading"></h2><button id="close" data-i="close" aria-label="Close"></button></div>
 <div class="browse"><div id="map"><canvas width="760" height="760" id="earth"></canvas><p>Drag to spin · Select a dot to explore</p></div>
 <section><input type="search" id="search" placeholder="Search city, country, station or genre" aria-label="Search stations"><p id="count"></p><div id="results"></div></section></div>

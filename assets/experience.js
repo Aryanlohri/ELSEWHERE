@@ -19,7 +19,7 @@ function swapLabel(el,text){
  if(animate)el.animate([{opacity:.15,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:540,easing:'ease-out'})
 }
 function setupExperience(){
- setupLighting()
+ setupLighting();setupStillness()
  const glass=$('glass')
  glass.addEventListener('pointermove',e=>{
   if(!motionAllowed()||prefs.lowPower)return
@@ -130,5 +130,51 @@ function removeCard(index){
   spaces.splice(index,0,card)
   if(!save('spaces',spaces)){spaces.splice(index,1);return notify('Could not restore postcard')}
   undo.hidden=true;renderSaved()
+ }
+}
+
+function setStillness(active){
+ closePanels()
+ if(active&&prefs.mode==='live'){
+  prefs.mode='art'
+  renderPlace();loadWeather()
+ }
+ document.body.classList.remove('cinema')
+ document.body.classList.toggle('still',active)
+ document.querySelector('header').inert=active
+ for(const node of document.querySelectorAll('main > :not(#quiet,#notice)'))node.inert=active
+ $('quiet').hidden=!active
+ $('enterQuiet').textContent=active?'Leave Stillness':'Enter Stillness'
+ save('stillness',active)
+ drawTimer();wake()
+}
+function drawStillness(str,remaining){
+ if($('quiet').hidden)return
+ const running=!!task.end,session=running||task.remaining<task.duration*60
+ $('quietTime').hidden=!session&&!$('showClock').checked
+ $('quietTime').textContent=session?str:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
+ $('quietLabel').textContent=session?task.mode+(running?'':' · Paused'):''
+ $('intentLine').textContent=task.mode==='Break'&&session?'Take a breath.':$('intention').value
+ $('quietProgress').hidden=!session
+ $('quietProgress').value=1-remaining/(task.duration*60)
+}
+function setupStillness(){
+ $('switchMode').onclick=()=>openPanel('modes')
+ $('toRadio').onclick=()=>{
+  if(prefs.mode==='art')openPanel('rooms')
+  else visit(artwork())
+ }
+ $('toQuiet').onclick=()=>setStillness(true)
+ $('toWindows').onclick=()=>openPanel('views')
+ $('quietTime').onclick=$('quietOptions').onclick=()=>openPanel('timerPanel')
+ $('quietNotes').onclick=()=>openPanel('notepad')
+ $('quietPlay').onclick=()=>$('play').click()
+ $('exitQuiet').onclick=()=>setStillness(false)
+ $('enterQuiet').onclick=()=>setStillness(!document.body.classList.contains('still'))
+ $('intention').value=read('intention','')
+ $('intention').oninput=()=>{save('intention',$('intention').value);drawTimer()}
+ for(const id of ['showClock','autoBreak']){
+  $(id).checked=read(id,id==='showClock')
+  $(id).onchange=()=>{save(id,$(id).checked);drawTimer()}
  }
 }
