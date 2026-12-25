@@ -316,3 +316,10 @@ dialog input,dialog textarea,dialog select{accent-color:#ffe0bb}
 #menu .grid button:hover{background:#ffffff10}
 #menu .grid button:last-child{grid-column:1/-1}
 body:not(.art) label:has(#lowPower){display:none}
+
+@media(min-width:761px){
+ #rooms{width:min(940px,94vw,max(660px,calc(171dvh - 505px)))}
+ #rooms .actions{margin-bottom:0}
+ #rooms .top{margin-bottom:10px}
+ #artCards{margin-top:14px}
+}
