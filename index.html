@@ -83,9 +83,15 @@
 <label>Radio<input type="range" id="musicLevel"></label>
 <label>Open window<input id="openWindow" type="checkbox"></label>
 <label>Follow local weather<input id="follow" type="checkbox"></label>
-<label>Scene weather<select id="conditions"><option value="auto">Local weather & light</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Mist</option><option value="clear">Clear</option></select></label>
+<section id="lightDesk">
+<label>Light<select id="lightMode"><option value="original">Original</option><option value="local">Station daylight</option><option value="frozen">Freeze time</option><option value="cycle">Day cycle</option></select></label>
+<div id="timeDial" hidden><div><span id="phase"></span><output id="dialTime" for="sunDial"></output></div>
+<input type="range" id="sunDial" min="0" max="1439" step="1" aria-label="Time of day">
+<label id="speedRow">Full day in<select id="dayLength"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option></select></label></div>
+</section>
+<label>Scene weather<select id="conditions"><option value="auto">Local weather</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Mist</option><option value="clear">Clear</option></select></label>
 <div class="actions"><button id="ambient">Listen to ambience</button><button id="mute">Mute radio</button></div>
-<div id="mixers"></div>
+<details id="layersPanel"><summary>Sound layers</summary><div id="mixers"></div></details>
 </dialog>
 <dialog id="timerPanel"><div class="top"><h2>Time for yourself</h2><button data-close data-i="close" aria-label="Close"></button></div>
 <div class="tabs" id="timerModes"><button data-timer="Focus">Focus</button><button data-timer="Break">Break</button><button data-timer="Sleep">Sleep</button></div>

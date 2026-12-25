@@ -87,8 +87,7 @@ function relight(){
  lightStrength=prefs.autoLamp?1-day*.72:prefs.lampLevel/100
  $('lampLevel').value=Math.round(100*lightStrength)
  if(prefs.mode==='art'){
-  const local=prefs.conditions==='auto'
-  $('illustration').style.filter=local?'brightness('+(.8+.35*day)+') saturate('+(.87+day*.15)+') sepia('+.22*gold+')':'none'
+  paintLight(elevation,morning)
   return
  }
  if(prefs.mode==='photo')colorSky(current)
@@ -266,8 +265,8 @@ function setupRooms(){
  for(const k of ['objects','clicks','motion','lowPower','uiSounds','idle','autoLamp','openWindow'])$(k).onchange=()=>{prefs[k]=$(k).checked;syncPrefs();wake()}
  $('follow').onchange=()=>{
   prefs.follow=$('follow').checked
-  if(prefs.follow)prefs.conditions='auto'
-  else if(prefs.mode==='art')prefs.conditions=artwork().weather
+  if(prefs.follow){prefs.conditions='auto';prefs.lightMode='local'}
+  else if(prefs.mode==='art'){prefs.conditions=artwork().weather;prefs.lightMode='original'}
   syncPrefs()
  }
  $('conditions').onchange=()=>{

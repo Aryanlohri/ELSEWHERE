@@ -422,3 +422,27 @@ input[type=range]:not(#level)::-webkit-slider-thumb{appearance:none;background:#
  .art #glass button,.art nav button,#artCards button{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='8' stroke='white' fill='%230e101681'/%3E%3Ccircle cx='11' cy='11' r='2' fill='white'/%3E%3C/svg%3E") 11 11,pointer}
  :fullscreen body:is(.idle,.cinema){cursor:none}
 }
+
+body:not(.art) #lightDesk{display:none}
+#illustration:before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at var(--sun) 18%,var(--sky),transparent 85%);opacity:var(--wash,0);pointer-events:none;transition:opacity 1.5s}
+#illustration:after{z-index:2}
+body:has(#sunDial:active) #illustration{transition:filter .12s}
+#soundPanel select{width:auto;max-width:63%;text-align:right;padding:8px;border:none;background:transparent}
+#soundPanel option{background:#191a20}
+#timeDial{padding:14px 0 6px}
+#timeDial div{display:flex;justify-content:space-between;font-size:14px}
+#dialTime{font:var(--mono)}
+#sunDial{width:100%;margin:4px 0}
+#sunDial::-webkit-slider-runnable-track{height:6px;border-radius:8px;background:linear-gradient(90deg,#35426b,#889fce 20%,#ffc392 28%,#fff4d8 50%,#fbb668 72%,#536596 84%,#35426b)}
+#layersPanel{margin-top:20px}
+#layersPanel summary{cursor:pointer;font-size:15px;padding:8px 0}
+#layersPanel[open] summary{color:rgb(var(--tint))}
+#mixers label{min-height:36px;font-size:13px}
+#soundPanel .actions button{flex:auto}
+
+#sunDial[type=range]:not(#level)::-webkit-slider-runnable-track{height:6px;background:linear-gradient(90deg,#35426b,#889fce 20%,#ffc392 28%,#fff4d8 50%,#fbb668 72%,#536596 84%,#35426b)}
+#sunDial[type=range]:not(#level)::-webkit-slider-thumb{margin-top:-3px}
+@media(min-width:920px){
+ .art #soundPanel{width:390px;margin-right:3vw}
+ .art #soundPanel::backdrop{backdrop-filter:none;background:#05081224}
+}
