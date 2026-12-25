@@ -93,7 +93,7 @@ function tune(s,record=true,autoplay=true,explicit=false){
   audio=new Audio();audio.muted=retiring.muted;bindAudio()
  }else stopRadio('READY')
  current=s
- if(!explicit){
+ if(!explicit&&prefs.mode!=='art'){
   const match=rooms.find(r=>r.city===s.city&&r.country===s.country)
   if(match&&prefs.room!==match.id){prefs.room=match.id;prefs.mix={...match.mix}}
   if(prefs.mode!=='live'||!feeds.some(f=>f.city===s.city&&f.country===s.country))prefs.mode=match?'room':'photo'
