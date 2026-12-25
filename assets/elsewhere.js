@@ -9,3 +9,24 @@ function preset(a){
  Object.assign(prefs,{mode:'art',art:a.id,mix:{...a.mix},conditions:a.weather,follow:false})
  return stations.find(s=>s.name===a.station)||stations[0]
 }
+
+let pendingArt,visibleArt
+async function paintScene(scene){
+ if(pendingArt===scene)return
+ pendingArt=scene
+ const frame=new Image()
+ frame.alt=''
+ frame.src='assets/'+scene.id+'.png'
+ try{await frame.decode()}catch{
+  if(pendingArt===scene){pendingArt=null;notify('Could not load this scene')}
+  return
+ }
+ if(pendingArt!==scene)return
+ const stage=$('illustration'),previous=stage.querySelector('img:last-of-type')
+ stage.insertBefore(frame,$('atmosphere'))
+ visibleArt=scene
+ if(previous){
+  if(prefs.motion)await frame.animate([{opacity:0},{opacity:1}],{duration:1080,easing:'ease-in-out'}).finished
+  previous.remove()
+ }
+}
