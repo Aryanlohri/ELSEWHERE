@@ -238,3 +238,35 @@ body.art{min-height:0;--cream:#fffaf6;--gold:#ffe0ba;background:#0a111e}
 #illustration:after{content:"";background:linear-gradient(#03061061,transparent 22%,transparent 65%,#02040b90)}
 
 body:not(.art) #deck{display:none}
+
+#deck{position:absolute;bottom:max(2.5%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:96vw;width:max-content;transition:opacity .8s}
+#capsule{display:flex;align-items:center;gap:5px;font-size:14px;letter-spacing:-.028em;white-space:nowrap;padding:7px;border-radius:50px;
+ background:linear-gradient(110deg,#22232bbd,#0a0e16b8);backdrop-filter:blur(24px) saturate(125%);
+ border:1px solid #fff4e446;box-shadow:inset 0 1px 1px #ffffff18,0 5px 20px #03040940,0 16px 54px #02030b34}
+#capsule button{height:40px;letter-spacing:inherit;border-radius:40px}
+#capsule>span{opacity:.37;font-weight:400}
+#sceneName{font-weight:620}
+#tuner{min-width:0;font-weight:440;gap:8px;color:#efeff1}
+#tuner span{overflow:hidden;text-overflow:ellipsis;max-width:175px}
+#signal{display:flex;align-items:end;gap:2px;height:13px}
+#signal i{height:6px;width:2.5px;border-radius:3px;background:currentColor}
+#signal i:nth-child(2){height:12px;animation-delay:-.45s}
+#signal i:nth-child(3){height:8px;animation-delay:-.29s}
+#signal i:last-child{height:4px;animation-delay:-.17s}
+.playing.motion #signal i{animation-name:pulse;animation-duration:.53s;animation-iteration-count:infinite;animation-direction:alternate}
+@keyframes pulse{from{height:3px}to{height:14px}}
+#go,#soundscape{flex:0 0 40px;background:#ffffff17}
+#go{background:#fffaf4;color:#19171b}
+#go svg{width:17px;height:17px}
+#soundscape svg{width:20px}
+#go:hover,#soundscape:hover{transform:scale(1.055);box-shadow:0 0 22px #ffffff2b}
+#go:active,#soundscape:active{transform:scale(.925)}
+#go.loading{background:#ffe6c6}
+#tuner:hover{color:var(--gold)}
+@media(max-width:460px){
+ #capsule{font-size:13px;gap:1px;padding:5px}
+ #capsule button{padding:6px}
+ #signal{gap:1px}
+ #tuner span{max-width:25vw}
+ #go,#soundscape{flex-basis:38px;height:38px}
+}
