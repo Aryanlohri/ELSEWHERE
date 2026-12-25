@@ -51,9 +51,26 @@ function bindDeck(){
   dot.ariaLabel=dot.title=a.name
   dot.onclick=()=>visit(a)
   $('bookmarks').append(dot)
+  const card=document.createElement('button')
+  const thumb=new Image()
+  thumb.alt='';thumb.loading='lazy';thumb.src='assets/'+a.id+'.png'
+  const label=document.createElement('span')
+  label.textContent=a.name
+  card.append(thumb,label)
+  card.onclick=()=>visit(a)
+  $('artCards').append(card)
  }
  $('sceneName').onclick=()=>openPanel('rooms')
  $('tuner').onclick=()=>browse(false)
  $('go').onclick=()=>$('play').click()
  $('soundscape').onclick=()=>openPanel('soundPanel')
+}
+
+function sceneTab(art){
+ $('roomCards').hidden=art
+ $('artCards').hidden=!art
+ $('roomTab').classList.toggle('active',!art)
+ $('artTab').classList.toggle('active',art)
+ $('sceneHint').textContent=art?'Each illustration comes with its own station and sound mix.':'Eight rooms with a vintage radio, local lighting and weather.'
+ for(const [i,b] of [...$('artCards').children].entries())b.ariaPressed=String(prefs.mode==='art'&&illustrations[i]===artwork())
 }

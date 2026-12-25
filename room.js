@@ -24,6 +24,7 @@ function notify(t){
 function closePanels(){document.querySelectorAll('dialog[open]').forEach(d=>d.close())}
 function openPanel(id){
  closePanels();wake()
+ if(id==='rooms')sceneTab(prefs.mode==='art')
  if(id==='library')renderSaved()
  if(id==='soundPanel')showMix()
  if(id==='timerPanel')drawTimer()
@@ -190,7 +191,8 @@ function setupRooms(){
  $('expand').onclick=()=>{closePanels();$('full').click()}
  $('dismiss').onclick=()=>$('views').close()
  $('changeCam').onclick=()=>connect(cameraList[(cameraList.indexOf(activeFeed)+1)%cameraList.length])
- $('roomTab').onclick=()=>{if(prefs.mode!=='room'){closePanels();returnToRoom('Cinematic room')}}
+ $('roomTab').onclick=()=>sceneTab(false)
+ $('artTab').onclick=()=>sceneTab(true)
  $('miniPlay').onclick=()=>$('play').click()
  $('mode').onclick=()=>{if(prefs.mode==='live'){closePanels();returnToRoom('Cinematic room')}else openPanel('views')}
  $('photoBtn').onclick=()=>{closePanels();prefs.mode='photo';renderPlace();loadWeather()}

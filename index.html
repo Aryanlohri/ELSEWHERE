@@ -52,10 +52,11 @@
 <button id="remaining" hidden></button>
 <div id="notice" role="status"></div>
 </main>
-<dialog id="rooms"><div class="top"><h2>Listening rooms</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<div class="tabs"><button id="roomTab" class="active">Cinematic rooms</button><button id="cameras" data-i="camera">Live window</button></div>
+<dialog id="rooms"><div class="top"><h2>Choose a scene</h2><button data-close data-i="close" aria-label="Close"></button></div>
+<div class="tabs"><button id="artTab">Illustrations</button><button id="roomTab">Vintage rooms</button><button id="cameras" data-i="camera">Live window</button></div>
+<div id="artCards"></div>
 <div id="roomCards"></div>
-<p>Rooms are illustrated settings with local light and weather. Choose Live window for real street cameras.</p>
+<p id="sceneHint"></p>
 <div class="actions"><button id="daily">Daily escape</button><button id="sunset">Follow sunset</button><button id="random" data-i="random">Surprise me</button></div></dialog>
 <dialog id="menu"><div class="top"><h2>Listening tools</h2><button data-close data-i="close" aria-label="Close"></button></div>
 <div class="grid"><button id="findScene" data-i="window">Scenes</button><button id="findRadio" data-i="globe">Stations</button><button id="expand" data-i="full">Fullscreen</button><button id="like" data-i="heart">Save station</button><button id="saveRoom" data-i="window">Save space</button><button id="mixer" data-i="wind">Sound mixer</button><button id="clock" data-i="clock">Focus & sleep</button><button id="notesBtn" data-i="book">Notebook</button><button id="focus" data-i="cinema">Immerse</button><button id="mode" data-i="camera">Live window</button><button id="photoBtn" data-i="pin">City photo</button></div>
