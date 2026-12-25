@@ -45,6 +45,16 @@ function windowMask(g,id){
 painters.weather=(g,t,id,weather)=>{
  g.save()
  windowMask(g,id)
+ if(weather==='fog'||weather==='cloud'){
+  for(let i=0;i<6;i++)halo(g,(t*12+i*440)%2400-400,530+140*Math.cos(i),565,'#cedbeb',weather==='fog'?.32:.085)
+ }
+ if(weather==='snow'){
+  g.fillStyle='#fff9e9'
+  for(const [a,b,z] of motes){
+   g.globalAlpha=.22+.65*z;g.beginPath()
+   g.arc(a*1600+26*Math.sin(t*.74+b*80),(b+t*(.04+.075*z))%1*900,.5+z*z*2.6,0,7);g.fill()
+  }
+ }
  if(weather==='rain'){
   g.lineWidth=1.1
   for(const [a,b,z] of motes){
