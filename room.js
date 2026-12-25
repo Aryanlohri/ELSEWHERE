@@ -145,12 +145,19 @@ function bindKnob(){
 }
 function renderSaved(){
  $('spaces').replaceChildren()
+ $('spaceName').placeholder=prefs.mode==='art'?artwork().name:place().city
+ if(!spaces.length){
+  const empty=document.createElement('p')
+  empty.textContent='Save this scene, station and sound mix to return here later.'
+  $('spaces').append(empty)
+ }
  for(const [i,s] of spaces.entries()){
-  const row=document.createElement('div'),b=document.createElement('button'),del=document.createElement('button')
-  b.textContent=s.name;del.innerHTML=icon('close');del.title='Remove '+s.name;del.ariaLabel=del.title
-  del.onclick=()=>{spaces.splice(i,1);save('spaces',spaces);renderSaved()}
+  const row=document.createElement('article'),b=document.createElement('button'),del=document.createElement('button')
+  postcardFace(b,s);del.innerHTML=icon('close');del.title='Remove '+s.name;del.ariaLabel=del.title
+  del.onclick=()=>removeCard(i)
   b.onclick=()=>{
    closePanels();prefs={art:artwork().id,...structuredClone(s.settings)}
+   if(prefs.lightMode==='cycle')prefs.anchor=Date.now()
    desired=feeds.find(f=>f.id===s.feed)
    queue=stations;tune(stations.find(t=>t.url===s.station)||stations[0],true,audio.hasAttribute('src'),true)
   }
@@ -255,9 +262,15 @@ function setupRooms(){
  $('random').onclick=()=>{closePanels();queue=stations;tune(stations[Math.floor(Math.random()*stations.length)],true,audio.hasAttribute('src'))}
  $('saveForm').onsubmit=e=>{
   e.preventDefault()
-  const name=$('spaceName').value.trim();if(!name)return
-  spaces.unshift({name,settings:structuredClone(prefs),station:current.url,feed:prefs.mode==='live'?activeFeed?.id:null})
-  if(!save('spaces',spaces))return notify('Could not save space')
+  const name=$('spaceName').value.trim()||(prefs.mode==='art'?artwork().name:place().city)
+  const settings=structuredClone(prefs)
+  const custom=prefs.mode==='art'&&['cycle','frozen'].includes(lightingMode())
+  if(custom)settings.minute=momentOfDay()
+  const time=custom?$('dialTime').textContent:$('time').textContent
+  const card={name,settings,station:current.url,stationName:current.name,feed:prefs.mode==='live'?activeFeed?.id:null,
+   time,weather:effect(),date:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+  if(!save('spaces',[card,...spaces]))return notify('Could not save postcard')
+  spaces.unshift(card)
   $('spaceName').value='';renderSaved()
  }
  $('notes').value=read('notebook','')

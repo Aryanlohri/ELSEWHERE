@@ -11,7 +11,7 @@
 <nav>
 <button id="explore" data-i="globe" aria-label="Explore stations"><span>Explore</span></button>
 <button id="roomsBtn" data-i="window" aria-label="Choose a room"><span>Rooms</span></button>
-<button id="saved" data-i="heart" aria-label="Saved spaces and stations"></button>
+<button id="saved" data-i="heart" aria-label="Postcards and saved stations"></button>
 <button id="timerShortcut" data-i="clock" aria-label="Focus and sleep timer"></button>
 <button id="full" data-i="full" aria-label="Fullscreen"></button>
 <button id="menuBtn" data-i="more" aria-label="Listening tools"></button>
@@ -69,7 +69,7 @@
 <p id="sceneHint"></p>
 <div class="actions"><button id="daily">Daily escape</button><button id="sunset">Follow sunset</button><button id="random" data-i="random">Surprise me</button></div></dialog>
 <dialog id="menu"><div class="top"><h2>Listening tools</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<div class="grid"><button id="findScene" data-i="window">Scenes</button><button id="findRadio" data-i="globe">Stations</button><button id="expand" data-i="full">Fullscreen</button><button id="like" data-i="heart">Save station</button><button id="saveRoom" data-i="window">Save space</button><button id="mixer" data-i="wind">Sound mixer</button><button id="clock" data-i="clock">Focus & sleep</button><button id="notesBtn" data-i="book">Notebook</button><button id="focus" data-i="cinema">Immerse</button><button id="mode" data-i="camera">Live window</button><button id="photoBtn" data-i="pin">City photo</button></div>
+<div class="grid"><button id="findScene" data-i="window">Scenes</button><button id="findRadio" data-i="globe">Stations</button><button id="expand" data-i="full">Fullscreen</button><button id="like" data-i="heart">Save station</button><button id="saveRoom" data-i="window">Postcards</button><button id="mixer" data-i="wind">Sound mixer</button><button id="clock" data-i="clock">Focus & sleep</button><button id="notesBtn" data-i="book">Notebook</button><button id="focus" data-i="cinema">Immerse</button><button id="mode" data-i="camera">Live window</button><button id="photoBtn" data-i="pin">City photo</button></div>
 <label>Desk lamp<input type="range" id="lampLevel"></label>
 <label>Automatic lighting<input id="autoLamp" type="checkbox"></label>
 <label>Clock & globe<input type="checkbox" id="objects"></label><label>Mechanical clicks<input id="clicks" type="checkbox"></label>
@@ -98,9 +98,9 @@
 <div id="readTime"></div><label>Minutes<input type="number" min="1" max="240" id="minutes" value="25"></label>
 <div class="actions"><button id="begin">Start</button><button id="cancelTimer">Reset</button></div><p id="sessionInfo"></p></dialog>
 <dialog id="notepad"><div class="top"><h2>Notebook</h2><button data-close data-i="close" aria-label="Close"></button></div><textarea id="notes" placeholder="Leave a thought here…" aria-label="Personal notes"></textarea><p id="notesStatus">Saved on this device</p></dialog>
-<dialog id="library"><div class="top"><h2>My places</h2><button data-close data-i="close" aria-label="Close"></button></div>
-<form id="saveForm"><input id="spaceName" placeholder="Name this space" aria-label="Name this space" required maxlength="60"><button>Save space</button></form>
-<div id="spaces"></div><div class="actions"><button id="addStation" data-i="heart">Save station</button><button id="favorites">Saved stations</button></div></dialog>
+<dialog id="library"><div class="top"><h2>Postcards</h2><button data-close data-i="close" aria-label="Close"></button></div>
+<form id="saveForm"><input id="spaceName" placeholder="Name this moment" aria-label="Name this moment" maxlength="60"><button>Save postcard</button></form>
+<div id="spaces"></div><button id="undoCard" hidden>Undo removal</button><div class="actions"><button id="addStation" data-i="heart">Save station</button><button id="favorites">Saved stations</button></div></dialog>
 <dialog id="views"><div class="top"><h2>City cameras</h2><button id="dismiss" data-i="close" aria-label="Close"></button></div><div id="feedList"></div><aside>Camera availability varies. Radio continues when a camera goes offline.</aside></dialog>
 <dialog id="panel"><div class="top"><h2 id="heading"></h2><button id="close" data-i="close" aria-label="Close"></button></div>
 <div class="browse"><div id="map"><canvas width="760" height="760" id="earth"></canvas><p>Drag to spin · Select a dot to explore</p></div>

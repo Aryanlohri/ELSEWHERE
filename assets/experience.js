@@ -105,3 +105,30 @@ function paintLight(elevation,morning){
  stage.style.setProperty('--sky',gold>.2?morning?'#ffad85':'#ff8e38':blue>.2?'#497fe7':day>.52?'#ffe9ac':'#173d86')
  stage.style.setProperty('--sun',morning?'16%':'84%')
 }
+
+function postcardFace(button,card){
+ const scene=card.settings.mode==='art'?illustrations.find(x=>x.id===card.settings.art):rooms.find(x=>x.id===card.settings.room)
+ const station=card.stationName||stations.find(x=>x.url===card.station)?.name
+ if(scene&&['room','art'].includes(card.settings.mode)){
+  const image=new Image()
+  image.src='assets/'+scene.id+'.png';image.alt='';image.loading='lazy'
+  button.append(image)
+ }
+ const caption=document.createElement('small'),name=document.createElement('em'),detail=document.createElement('span')
+ caption.textContent=[card.date,card.time,card.weather].filter(Boolean).join(' · ')
+ name.textContent=card.name
+ detail.textContent=[card.settings.mode==='live'?'Windows':scene?.name!==card.name&&card.settings.mode!=='photo'?scene?.name:null,station].filter(Boolean).join(' · ')
+ button.append(caption,name,detail)
+}
+function removeCard(index){
+ const [card]=spaces.splice(index,1)
+ if(!save('spaces',spaces)){spaces.splice(index,0,card);return notify('Could not remove postcard')}
+ renderSaved()
+ const undo=$('undoCard')
+ undo.hidden=false
+ undo.onclick=()=>{
+  spaces.splice(index,0,card)
+  if(!save('spaces',spaces)){spaces.splice(index,1);return notify('Could not restore postcard')}
+  undo.hidden=true;renderSaved()
+ }
+}
