@@ -39,7 +39,14 @@ function renderPlace(){
  if(!live)removeFeed()
  document.body.classList.toggle('photo',photoMode)
  document.body.classList.remove('cinema')
- drawGlobe(p.x,p.y)
+ if(prefs.mode!=='art'){
+  drawGlobe(p.x,p.y)
+  if(!document.querySelector('script[src="assets/model.js"]')){
+   const script=document.createElement('script')
+   script.src='assets/model.js'
+   document.body.append(script)
+  }
+ }
  $('notice').classList.remove('show')
  $('city').textContent=p.city
  $('city').style.setProperty('--fit',Math.min(9,48/p.city.length)+'vw')
