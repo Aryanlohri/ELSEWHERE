@@ -341,3 +341,5 @@ body:not(.art) label:has(#lowPower){display:none}
 .idle #deck,.cinema #deck{opacity:0;pointer-events:none}
 .idle #deck #quick,.cinema #deck #quick{pointer-events:none}
 body:not(.motion) *{animation:none!important;transition:none!important}
+#illustration{transition:filter 2.4s ease}
+#conditions{max-width:57%}

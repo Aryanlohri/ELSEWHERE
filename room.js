@@ -72,6 +72,11 @@ function relight(){
  const day=Math.min(1,Math.max(0,(elevation+12)/35)),gold=Math.max(0,1-Math.abs(elevation-2)/13)
  lightStrength=prefs.autoLamp?1-day*.72:prefs.lampLevel/100
  $('lampLevel').value=Math.round(100*lightStrength)
+ if(prefs.mode==='art'){
+  const local=prefs.conditions==='auto'
+  $('illustration').style.filter=local?'brightness('+(.8+.35*day)+') saturate('+(.87+day*.15)+') sepia('+.22*gold+')':'none'
+  return
+ }
  if(prefs.mode==='photo')colorSky(current)
  else{
   const wet=['snow','rain','fog'].includes(effect())
@@ -237,8 +242,18 @@ function setupRooms(){
  }
  $('notes').value=read('notebook','')
  $('notes').oninput=()=>$('notesStatus').textContent=save('notebook',$('notes').value)?'Saved on this device':'Local storage unavailable'
- for(const k of ['objects','clicks','motion','lowPower','idle','autoLamp','follow','openWindow'])$(k).onchange=()=>{prefs[k]=$(k).checked;syncPrefs();wake()}
- $('conditions').onchange=()=>{prefs.conditions=$('conditions').value;syncPrefs()}
+ for(const k of ['objects','clicks','motion','lowPower','idle','autoLamp','openWindow'])$(k).onchange=()=>{prefs[k]=$(k).checked;syncPrefs();wake()}
+ $('follow').onchange=()=>{
+  prefs.follow=$('follow').checked
+  if(prefs.follow)prefs.conditions='auto'
+  else if(prefs.mode==='art')prefs.conditions=artwork().weather
+  syncPrefs()
+ }
+ $('conditions').onchange=()=>{
+  prefs.conditions=$('conditions').value
+  if(prefs.conditions==='auto')prefs.follow=true
+  syncPrefs()
+ }
  $('lampLevel').oninput=()=>{prefs.autoLamp=$('autoLamp').checked=false;prefs.lampLevel=+$('lampLevel').value;relight();persist()}
  $('lamp').onclick=()=>{
   prefs.lampLevel=lightStrength>.72?36:lightStrength>.1?0:100;prefs.autoLamp=false
