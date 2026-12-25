@@ -129,7 +129,7 @@ async function loadWeather(refresh=false){
  kind=c>=71&&c<=77||c===85||c===86?'snow':c>=51?'rain':c>=45?'fog':c>=1?'cloud':'clear'
  let name=c>=95?'Thunderstorm':kind==='snow'?'Snow':c>=80?'Showers':c>=61?'Rain':c>=51?'Drizzle':c>=45?'Fog':['Clear','Mostly clear','Partly cloudy','Overcast'][c]
  $('weather').innerHTML=icon(kind==='rain'?'rain':c<2?night?'moon':'sun':'cloud')+Math.round(w.temperature_2m)+'°C · '+name
- tick();adjust();showMix()
+ tick();adjust();showMix();if(prefs.mode==='art')syncDeck()
  }catch{if(request===controller)$('weather').textContent='Weather unavailable'}
  finally{clearTimeout(timeout)}
 }

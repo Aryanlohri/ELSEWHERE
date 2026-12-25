@@ -43,12 +43,14 @@ function renderPlace(){
  $('city').textContent=p.city
  $('city').style.setProperty('--fit',Math.min(9,48/p.city.length)+'vw')
  $('country').textContent=p.district?p.district+', '+p.country:p.country
- if(photoMode)showPlace(current)
+ document.body.classList.toggle('art',prefs.mode==='art')
+ if(prefs.mode==='art')paintScene(artwork())
+ else if(photoMode)showPlace(current)
  else{
   $('scene').style.backgroundImage='url(assets/'+room().id+'.png)'
   if(live)selectFeed(current)
  }
- if(prefs.motion)$('world').animate([{opacity:.35},{opacity:1}],{duration:780,easing:'ease-out'})
+ if(prefs.motion&&prefs.mode!=='art')$('world').animate([{opacity:.35},{opacity:1}],{duration:780,easing:'ease-out'})
  document.body.dataset.room=room().id
  $('mode').innerHTML=icon('camera')+(live?'Cinematic room':'Live window')
  $('roomCards').querySelectorAll('button').forEach(b=>b.classList.toggle('chosen',!photoMode&&!live&&b.dataset.room===p.id))
@@ -86,6 +88,7 @@ function syncPrefs(){
  document.body.classList.toggle('objects',prefs.objects)
  if(!prefs.motion){$('world').style.setProperty('--px','0px');$('world').style.setProperty('--py','0px')}
  $('conditions').value=prefs.conditions
+ if(prefs.mode==='art')syncDeck()
  setLevel(prefs.volume,false);relight();showMix();adjust()
 }
 function setLevel(n,unmute=true){
@@ -258,6 +261,8 @@ function setupRooms(){
   if(match){prefs.room=match.id;prefs.mix={...match.mix}}else prefs.mode='photo'
  }
  if(prefs.mode==='live')desired=feeds.find(f=>f.id===prefs.lastCamera&&f.city===first.city)
+ bindDeck()
+ if(!prefs.art)first=preset(illustrations[0])
  tune(first,false,false,true);setupTimer();wake();startEffects()
 }
 function startEffects(){
@@ -275,7 +280,7 @@ function startEffects(){
  }
  function frame(ms){
   requestAnimationFrame(frame)
-  if(ms-last<40)return
+  if(prefs.mode==='art'||ms-last<40)return
   const dt=Math.min(75,ms-last)/1000,t=ms/1000
   last=ms
   g.clearRect(0,0,w,h)
