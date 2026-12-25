@@ -60,6 +60,7 @@ function adjust(){
  }
 }
 function setupSound(){
+ setInterval(drawMeter,100)
  $('ambient').onclick=()=>{
   initSound()
   if(audio.hasAttribute('src'))prefs.silent=!prefs.silent
@@ -120,7 +121,7 @@ function attachMeter(){
   meterSource.connect(analyser)
  }catch{releaseMeter()}
 }
-setInterval(()=>{
+function drawMeter(){
  if(document.hidden||prefs.mode!=='art'||!motionAllowed()||!document.body.classList.contains('playing'))return
  if(analyser)analyser.getByteFrequencyData(bins)
  const live=analyser&&bins.some(x=>x>0)
@@ -128,4 +129,4 @@ setInterval(()=>{
   const power=live?bins[[1,2,3,5,8,13,20][i]]/255:.5+.32*Math.sin(i*5+audio.currentTime*(5+i))
   bar.style.height=(audio.muted||!prefs.volume?2:2+13*power)+'px'
  }
-},100)
+}
