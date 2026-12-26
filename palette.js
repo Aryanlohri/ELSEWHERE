@@ -26,7 +26,7 @@ function buildPaletteCommands() {
     {group:'Actions', label:'Guided Breathwork · Box (4-4-4-4)', sub:'Serene expanding breathing ring', run:() => startBreathwork('box')},
     {group:'Actions', label:'Guided Breathwork · Calm (4-7-8)', sub:'Deep wind-down breathing', run:() => startBreathwork('calm')},
     {group:'Actions', label:'Next Quote', sub:'Draw an unseen quote from Corner Whisper', run:() => $('quoteText')?.click()},
-    {group:'Actions', label:'Open Audius Artist Radio', sub:'Fast open music + related artists', run:() => { setDirectoryView('archive'); $('directory').showModal() }},
+    {group:'Actions', label:'Open Music (Audius + Archive)', sub:'Fast Audius streams + verified Archive catalog', run:() => { setDirectoryView('archive'); $('directory').showModal() }},
     {group:'Actions', label:'Open Night-Earth Atlas', sub:'Interactive dotted world station map', run:() => { setDirectoryView('atlas'); $('directory').showModal() }},
     {group:'Actions', label:'Open Spotify Dock', sub:'Play your Spotify playlist link', run:() => { setDirectoryView('spotify'); $('directory').showModal() }},
     {group:'Actions', label:'Import Local Audio Files', sub:'Drop MP3/WAV/FLAC/M4A directly', run:() => $('localFileInput')?.click()},

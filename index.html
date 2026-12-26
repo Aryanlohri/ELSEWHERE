@@ -7,6 +7,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://api.audius.co" crossorigin>
+  <link rel="preconnect" href="https://archive.org" crossorigin>
   <title>Elsewhere · Radio</title>
   <style>#loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#080c17;color:#fff7ed}</style>
   <link rel="stylesheet" href="style.css">
@@ -306,7 +307,7 @@
         <div class="view-switch" role="group" aria-label="Directory view">
           <button type="button" id="viewList" aria-pressed="true">List</button>
           <button type="button" id="viewAtlas" aria-pressed="false">Atlas</button>
-          <button type="button" id="viewArchive" aria-pressed="false">Audius</button>
+          <button type="button" id="viewArchive" aria-pressed="false">Music</button>
           <button type="button" id="viewSpotify" aria-pressed="false">Spotify</button>
         </div>
         <button data-close data-icon="close" aria-label="Close"></button>
@@ -333,7 +334,7 @@
       <div id="atlasTip" hidden></div>
     </div>
     <div id="archiveWrap" hidden>
-      <div id="audiusTabs" class="filters audius-subtabs" role="group" aria-label="Audius library">
+      <div id="audiusTabs" class="filters audius-subtabs" role="group" aria-label="Music library">
         <button type="button" data-atab="discover" aria-pressed="true">Discover</button>
         <button type="button" data-atab="liked" aria-pressed="false">Liked</button>
         <button type="button" data-atab="artists" aria-pressed="false">Artists</button>
@@ -341,11 +342,19 @@
       </div>
       <form id="archiveForm" class="spotify-form">
         <div class="spotify-form-row">
-          <input id="archiveQuery" type="search" autocomplete="off" placeholder="Search songs, artists or vibes on Audius…" aria-label="Search Audius music">
+          <input id="archiveQuery" type="search" autocomplete="off" placeholder="Search songs, artists or vibes (Audius + Archive)…" aria-label="Search music">
           <button type="submit" id="archiveGo">Search</button>
         </div>
       </form>
-      <div id="archivePresets" class="mood-chips" role="group" aria-label="Audius mood presets"></div>
+      <div id="archivePresets" class="mood-chips" role="group" aria-label="Music mood presets"></div>
+      <div id="sourceFilterRow" class="source-filter-row">
+        <div id="sourceFilter" class="source-filter" role="group" aria-label="Music source">
+          <button type="button" data-src="all" aria-pressed="true">All</button>
+          <button type="button" data-src="audius" aria-pressed="false">Audius</button>
+          <button type="button" data-src="archive" aria-pressed="false">Archive</button>
+        </div>
+        <span id="archiveStatus" aria-live="polite"></span>
+      </div>
       <div id="archiveResults"></div>
       <div id="artistView" hidden>
         <div class="artist-head">
@@ -362,7 +371,7 @@
         <div class="section-rule"><span>Related artists</span></div>
         <div id="artistRelated" class="mood-chips"></div>
       </div>
-      <small class="spotify-note">Fast direct full-track streaming &amp; related-artist radio powered by <a href="https://audius.co/" target="_blank" rel="noopener">Audius</a>.</small>
+      <small class="spotify-note">Fast direct tracks via <a href="https://audius.co/" target="_blank" rel="noopener">Audius</a>, quietly expanded with pre-verified recordings &amp; multi-mirror failover from <a href="https://archive.org/" target="_blank" rel="noopener">Internet Archive</a>.</small>
     </div>
     <div id="spotifyWrap" hidden>
       <form id="spotifyForm" class="spotify-form">
@@ -446,7 +455,7 @@
     <div class="heading"><h2 id="shortcutsTitle">Shortcuts</h2><button data-close data-icon="close" aria-label="Close"></button></div>
     <div class="shortcut-grid">
       <div class="sc-row"><kbd>Ctrl / ⌘K</kbd><span>Command palette</span></div>
-      <div class="sc-row"><kbd>/</kbd><span>Stations, Atlas, Audius &amp; Spotify</span></div>
+      <div class="sc-row"><kbd>/</kbd><span>Stations, Atlas, Music &amp; Spotify</span></div>
       <div class="sc-row"><kbd>Space</kbd><span>Play or pause (smooth fade)</span></div>
       <div class="sc-row"><kbd>← / →</kbd><span>Previous or next station / track</span></div>
       <div class="sc-row"><kbd>S</kbd><span>Toggle Stillness</span></div>
@@ -477,6 +486,7 @@
   <script src="data.js"></script>
   <script src="solar.js"></script>
   <script src="spotify.js"></script>
+  <script src="archive.js"></script>
   <script src="audius.js"></script>
   <script src="quotes.js"></script>
   <script src="focus.js"></script>

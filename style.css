@@ -965,7 +965,6 @@ body.idle #shortcutsHint,body:has(#spotifyDock:not([hidden])) #shortcutsHint{opa
   border:1px solid rgba(255,255,255,.10);flex:none;
 }
 .audius-art.round{border-radius:50%}
-.audius-art.empty{background:radial-gradient(circle,rgba(255,208,175,.16),rgba(12,16,28,.8))}
 .audius-info{display:grid;min-width:0;gap:1px}
 .audius-title{
   padding:0;background:none!important;justify-content:start;text-align:left;
@@ -973,12 +972,44 @@ body.idle #shortcutsHint,body:has(#spotifyDock:not([hidden])) #shortcutsHint{opa
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;
 }
 .audius-title:hover{color:var(--warm)}
-.audius-sub{display:flex;align-items:center;gap:7px;min-width:0;font-size:11px;color:var(--muted)}
+.audius-sub{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;color:var(--muted)}
 .audius-artist-btn{
-  padding:0;background:none!important;font-size:11px;color:rgba(255,247,237,.72);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;
+  padding:0;background:none!important;display:block;text-align:left;flex:0 1 auto;min-width:0;
+  font-size:11px;color:rgba(255,247,237,.74);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58%;
 }
 .audius-artist-btn:hover{color:var(--warm);text-decoration:underline;text-underline-offset:2px}
+.audius-artist-static{
+  display:block;flex:0 1 auto;min-width:0;font-size:11px;color:rgba(255,247,237,.66);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52%;
+}
+.audius-meta{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.src-badge{
+  margin-left:auto;flex:none;font:var(--mono);font-size:8.5px;letter-spacing:.07em;
+  text-transform:uppercase;padding:1px 5px;border-radius:999px;line-height:1.45;
+  color:rgba(255,247,237,.68);border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.04);
+}
+.src-badge.archive{color:rgba(255,225,193,.76);border-color:rgba(255,225,193,.22);background:rgba(255,208,175,.06)}
+.src-badge.local{color:rgba(196,220,255,.8);border-color:rgba(184,212,255,.24);background:rgba(122,162,255,.08)}
+.source-filter-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.source-filter{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.source-filter button{
+  padding:4px 10px;border-radius:999px;font-size:11px;color:var(--muted);
+  border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.03);
+  transition:background .18s,color .18s,border-color .18s;
+}
+.source-filter button:hover{color:var(--ink);border-color:rgba(255,255,255,.22)}
+.source-filter button[aria-pressed=true]{
+  color:var(--warm);border-color:var(--edge-tint);background:rgba(255,208,175,.11);
+}
+#archiveStatus{
+  font:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--muted);
+  margin-left:auto;white-space:nowrap;
+}
+#archiveStatus.loading{color:var(--warm)}
 .artist-row-btn{padding:6px 0}
 #artistView{display:grid;gap:10px}
 .artist-head{

@@ -92,6 +92,7 @@ let similarRadioEnabled = read('similarRadio', true)
 let similarInflight = false
 const playedTrackIds = new Set()
 const playedArtistIds = new Set()
+const playedArchiveIds = new Set()
 let likedTracks = read('likedTracks', [])
 if (!Array.isArray(likedTracks)) likedTracks = []
 let followedArtists = read('followedArtists', [])
@@ -112,10 +113,11 @@ function syncMediaSession() {
     } else if (typeof visibleArt !== 'undefined' && visibleArt && !visibleArt.procedural) {
       art = [{src: location.origin + '/assets/' + visibleArt.id + '.' + (visibleArt.ext || 'webp'), sizes:'3840x2160', type:'image/' + (visibleArt.ext === 'png' ? 'png' : 'webp')}]
     }
+    const trackFallback = current.source === 'archive' ? 'Internet Archive' : (current.source === 'local' ? 'Local Audio' : 'Audius')
     navigator.mediaSession.metadata = new MediaMetadata({
       title: current.name,
-      artist: current.isTrack ? (current.artist || 'Audius') : ([current.city, current.country].filter(Boolean).join(', ') || 'World Radio'),
-      album: current.isTrack ? (current.album || 'Audius · Elsewhere') : ('Elsewhere' + (typeof visibleArt !== 'undefined' && visibleArt ? ' · ' + visibleArt.title : '')),
+      artist: current.isTrack ? (current.artist || trackFallback) : ([current.city, current.country].filter(Boolean).join(', ') || 'World Radio'),
+      album: current.isTrack ? (current.album || trackFallback + ' · Elsewhere') : ('Elsewhere' + (typeof visibleArt !== 'undefined' && visibleArt ? ' · ' + visibleArt.title : '')),
       artwork: art
     })
     navigator.mediaSession.playbackState = active ? 'playing' : 'paused'
@@ -473,19 +475,23 @@ function stopSmooth() {
     }
   }, 24)
 }
-function start(fromAutoSkip = false) {
+function start(fromAutoSkip = false, retryMirrorIdx = 0) {
   clearTimeout(timeout)
   clearTimeout(autoSkipTimer)
   clearInterval(transition)
   clearInterval(pauseFadeTimer)
-  if (!fromAutoSkip) skipStreak = 0
+  if (!fromAutoSkip && retryMirrorIdx === 0) skipStreak = 0
   dispose(retiring)
   retiring = active
   const player = active = new Audio()
   player.preload = 'auto'
-  // Enable CORS on Audius tracks (CORS: *) for real Web Audio FFT & smooth crossfades.
+  // Enable CORS on Audius / Archive tracks (CORS: *) for real Web Audio FFT & smooth crossfades.
   if (current?.isTrack) player.crossOrigin = 'anonymous'
-  const srcUrl = current.url
+  const mirrors = current?.isTrack && Array.isArray(current.fallbackUrls) && current.fallbackUrls.length
+    ? current.fallbackUrls
+    : [current.url]
+  const safeMirrorIdx = Math.max(0, Math.min(mirrors.length - 1, retryMirrorIdx))
+  const srcUrl = mirrors[safeMirrorIdx]
   const prior = retiring?.volume || 0
   const outgoing = performance.now()
   let incoming
@@ -512,6 +518,7 @@ function start(fromAutoSkip = false) {
     if (current?.isTrack) {
       if (current.id) playedTrackIds.add(current.id)
       if (current.artistId) playedArtistIds.add(current.artistId)
+      if (current.archiveId) playedArchiveIds.add(current.archiveId)
       recordRecentTrack(current)
       attachFFT(player)
       if (typeof preloadNextTrack === 'function' && queue.length > 1) {
@@ -526,6 +533,11 @@ function start(fromAutoSkip = false) {
   }
   const failed = () => {
     if (active !== player) return
+    if (current?.isTrack && safeMirrorIdx + 1 < mirrors.length) {
+      announce('Switching mirror…')
+      start(fromAutoSkip, safeMirrorIdx + 1)
+      return
+    }
     stop('error')
     if (autoSkipEnabled && queue.length > 1 && skipStreak < 4) {
       skipStreak++
@@ -569,15 +581,15 @@ function start(fromAutoSkip = false) {
   player.onerror = failed
   player.onended = ended
   playingState('connecting')
-  timeout = setTimeout(failed, current?.isTrack ? 12000 : 16000)
+  timeout = setTimeout(failed, current?.source === 'archive' ? 9000 : (current?.isTrack ? 12000 : 16000))
   player.src = srcUrl
   player.play().catch(failed)
   transition = setInterval(fade, 32)
 }
 
-// Continuous Artist Radio powered by Audius /v1/users/{id}/related!
+// Continuous Cross-Source Radio: Audius /related artists + matching Archive collections.
 async function queueSimilarIfNeeded(forcePlay = false) {
-  if (!current?.isTrack || typeof fetchRelatedRadioTracks !== 'function') return
+  if (!current?.isTrack) return
   if (!forcePlay && !similarRadioEnabled) return
   if (similarInflight) return
   const idx = queue.indexOf(current)
@@ -585,7 +597,27 @@ async function queueSimilarIfNeeded(forcePlay = false) {
   if (!forcePlay && remaining > 2) return
   similarInflight = true
   try {
-    const more = await fetchRelatedRadioTracks(current, playedTrackIds, playedArtistIds)
+    let more = []
+    if (current.source === 'archive') {
+      const simQuery = typeof buildArchiveSimilarQuery === 'function'
+        ? buildArchiveSimilarQuery(current)
+        : (current.genre || 'ambient chill')
+      const audiusQuery = (current.subjects?.[0] || current.genre || 'ambient chill').replace(/^archive$/i, 'ambient chill')
+      const [audList, arcList] = await Promise.all([
+        typeof searchAudius === 'function' ? searchAudius(audiusQuery, 10).catch(() => []) : Promise.resolve([]),
+        typeof searchVerifiedArchiveTracks === 'function' ? searchVerifiedArchiveTracks(simQuery, 10).catch(() => []) : Promise.resolve([])
+      ])
+      const freshAud = audList.filter(t => !playedTrackIds.has(t.id))
+      const freshArc = arcList.filter(t => !playedTrackIds.has(t.id) && (!t.archiveId || !playedArchiveIds.has(t.archiveId)))
+      const pickArc = freshArc.length ? freshArc : arcList.filter(t => !playedTrackIds.has(t.id))
+      const maxLen = Math.max(freshAud.length, pickArc.length)
+      for (let i = 0; i < maxLen; i++) {
+        if (freshAud[i]) more.push(freshAud[i])
+        if (pickArc[i]) more.push(pickArc[i])
+      }
+    } else if (typeof fetchRelatedRadioTracks === 'function') {
+      more = await fetchRelatedRadioTracks(current, playedTrackIds, playedArtistIds)
+    }
     if (!more.length) {
       if (forcePlay) announce('No related tracks found right now')
       return
@@ -596,14 +628,14 @@ async function queueSimilarIfNeeded(forcePlay = false) {
     if (forcePlay) {
       queue = fresh
       tune(fresh[0])
-      announce('Artist radio · ' + fresh[0].artist)
+      announce((current.source === 'archive' ? 'Similar radio · ' : 'Artist radio · ') + fresh[0].artist)
     } else {
       queue = [...queue, ...fresh]
       if (queue.length > 48) queue = queue.slice(queue.length - 48)
       updateUpNextUI()
     }
   } catch {
-    if (forcePlay) announce('Unable to reach Audius radio')
+    if (forcePlay) announce('Unable to reach music radio')
   } finally {
     similarInflight = false
   }
@@ -798,27 +830,63 @@ if ($('viewArchive')) $('viewArchive').onclick = () => setDirectoryView('archive
 if ($('viewSpotify')) $('viewSpotify').onclick = () => setDirectoryView('spotify')
 
 // ---------------------------------------------------------------------------
-// Audius fast music discovery, Saved Library, Recent & Artist Profile Peek.
+// Unified Music Engine: Audius (fast primary) + Internet Archive (secondary).
 // ---------------------------------------------------------------------------
 let archiveInitialized = false
 let audiusSubTab = 'discover'
+let musicSourceFilter = 'all'
+let discoverAudiusTracks = []
+let discoverArchiveTracks = []
 let lastDiscoverTracks = []
+let musicSearchSeq = 0
+let audiusSearchLoading = false
+let archiveSearchLoading = false
+let archiveStatusText = ''
+let artistViewOpen = false
 let viewingArtist = null
+
+function mergeDiscoverTracks() {
+  if (typeof dedupeMergedTracks === 'function') {
+    return dedupeMergedTracks(discoverAudiusTracks, discoverArchiveTracks)
+  }
+  return [...discoverAudiusTracks, ...discoverArchiveTracks]
+}
+
+function visibleDiscoverTracks() {
+  if (musicSourceFilter === 'audius') return lastDiscoverTracks.filter(t => t.source === 'audius')
+  if (musicSourceFilter === 'archive') return lastDiscoverTracks.filter(t => t.source === 'archive')
+  return lastDiscoverTracks
+}
+
+function syncArchiveStatusEl() {
+  const el = $('archiveStatus')
+  if (!el) return
+  el.textContent = archiveStatusText
+  el.classList.toggle('loading', archiveSearchLoading)
+}
 
 function renderAudiusTrackRow(track, sourceList, host) {
   const row = document.createElement('div')
   row.className = 'audius-row'
   row.setAttribute('aria-current', String(current?.url === track.url))
 
-  const art = document.createElement('img')
-  art.className = 'audius-art'
-  art.alt = ''
-  art.loading = 'lazy'
+  let art
   if (track.artSmall) {
-    art.onerror = () => { art.classList.add('empty'); art.removeAttribute('src') }
+    art = document.createElement('img')
+    art.className = 'audius-art'
+    art.alt = ''
+    art.loading = 'lazy'
+    art.onerror = () => {
+      const ph = document.createElement('div')
+      ph.className = 'audius-art empty'
+      ph.setAttribute('aria-hidden', 'true')
+      art.replaceWith(ph)
+    }
     art.src = track.artSmall
   } else {
-    art.classList.add('empty')
+    art = document.createElement('div')
+    art.className = 'audius-art empty'
+    art.setAttribute('aria-hidden', 'true')
   }
 
   const info = document.createElement('div')
@@ -835,17 +903,32 @@ function renderAudiusTrackRow(track, sourceList, host) {
   }
   const subRow = document.createElement('div')
   subRow.className = 'audius-sub'
-  const artistBtn = document.createElement('button')
-  artistBtn.type = 'button'
-  artistBtn.className = 'audius-artist-btn'
-  artistBtn.textContent = track.artist
-  artistBtn.onclick = e => {
-    e.stopPropagation()
-    if (track.artistId) openArtistProfile({id: track.artistId, name: track.artist, handle: track.handle, artSmall: track.artSmall})
+  if (track.artistId) {
+    const artistBtn = document.createElement('button')
+    artistBtn.type = 'button'
+    artistBtn.className = 'audius-artist-btn'
+    artistBtn.textContent = track.artist
+    artistBtn.onclick = e => {
+      e.stopPropagation()
+      openArtistProfile({id: track.artistId, name: track.artist, handle: track.handle, artSmall: track.artSmall})
+    }
+    subRow.append(artistBtn)
+  } else {
+    const artistTxt = document.createElement('span')
+    artistTxt.className = 'audius-artist-static'
+    artistTxt.textContent = track.artist || 'Unknown'
+    subRow.append(artistTxt)
   }
   const meta = document.createElement('span')
+  meta.className = 'audius-meta'
   meta.textContent = [track.genre, track.length ? formatDuration(track.length) : ''].filter(Boolean).join(' · ')
-  subRow.append(artistBtn, meta)
+  subRow.append(meta)
+  if (track.source === 'audius' || track.source === 'archive' || track.source === 'local') {
+    const badge = document.createElement('span')
+    badge.className = 'src-badge ' + track.source
+    badge.textContent = track.source === 'archive' ? 'Archive' : (track.source === 'local' ? 'Local' : 'Audius')
+    subRow.append(badge)
+  }
   info.append(titleBtn, subRow)
 
   const fav = document.createElement('button')
@@ -869,34 +952,57 @@ function renderAudiusTrackRow(track, sourceList, host) {
   host.append(row)
 }
 
-function renderAudiusPanel() {
+function renderAudiusPanel(preserveScroll = false) {
   const host = $('archiveResults')
   const artistView = $('artistView')
   if (!host) return
+  const prevScroll = preserveScroll ? host.scrollTop : 0
+  artistViewOpen = false
   if (artistView) artistView.hidden = true
   host.hidden = false
   const isDiscover = audiusSubTab === 'discover'
   if ($('archiveForm')) $('archiveForm').hidden = !isDiscover
   if ($('archivePresets')) $('archivePresets').hidden = !isDiscover
+  if ($('sourceFilterRow')) $('sourceFilterRow').hidden = !isDiscover
   for (const tab of document.querySelectorAll('[data-atab]')) {
     tab.ariaPressed = String(tab.dataset.atab === audiusSubTab)
   }
+  for (const btn of document.querySelectorAll('[data-src]')) {
+    btn.ariaPressed = String(btn.dataset.src === musicSourceFilter)
+  }
+  syncArchiveStatusEl()
   host.replaceChildren()
 
   if (audiusSubTab === 'discover') {
-    if (!lastDiscoverTracks.length) {
+    const shown = visibleDiscoverTracks()
+    if (!shown.length) {
       const empty = document.createElement('div')
       empty.className = 'empty-msg'
-      empty.textContent = 'Pick a mood above or search any song/artist on Audius.'
+      if (musicSourceFilter === 'archive' && archiveSearchLoading) {
+        empty.textContent = 'Checking Internet Archive…'
+      } else if (musicSourceFilter === 'audius' && audiusSearchLoading) {
+        empty.textContent = 'Searching Audius…'
+      } else if (!audiusSearchLoading && archiveSearchLoading) {
+        empty.textContent = 'Checking Internet Archive…'
+      } else if (audiusSearchLoading) {
+        empty.textContent = 'Searching Audius…'
+      } else if (musicSourceFilter === 'archive' && lastDiscoverTracks.length) {
+        empty.textContent = 'No Internet Archive tracks matched this search.'
+      } else if (musicSourceFilter === 'audius' && lastDiscoverTracks.length) {
+        empty.textContent = 'No Audius tracks matched this search.'
+      } else {
+        empty.textContent = 'Pick a mood above or search Audius + Internet Archive.'
+      }
       host.append(empty)
       return
     }
-    lastDiscoverTracks.forEach(t => renderAudiusTrackRow(t, lastDiscoverTracks, host))
+    shown.forEach(t => renderAudiusTrackRow(t, shown, host))
+    if (preserveScroll) host.scrollTop = prevScroll
   } else if (audiusSubTab === 'liked') {
     if (!likedTracks.length) {
       const empty = document.createElement('div')
       empty.className = 'empty-msg'
-      empty.textContent = 'Tap the heart on any Audius song to save it here.'
+      empty.textContent = 'Tap the heart on any song to save it here.'
       host.append(empty)
       return
     }
@@ -905,7 +1011,7 @@ function renderAudiusPanel() {
     if (!recentTracks.length) {
       const empty = document.createElement('div')
       empty.className = 'empty-msg'
-      empty.textContent = 'Tracks you play on Audius appear here automatically.'
+      empty.textContent = 'Tracks you play appear here automatically.'
       host.append(empty)
       return
     }
@@ -914,21 +1020,29 @@ function renderAudiusPanel() {
     if (!followedArtists.length) {
       const empty = document.createElement('div')
       empty.className = 'empty-msg'
-      empty.textContent = 'Click any artist name to peek their tracks and follow them.'
+      empty.textContent = 'Click any Audius artist name to peek their tracks and follow them.'
       host.append(empty)
       return
     }
     for (const artist of followedArtists) {
       const row = document.createElement('div')
       row.className = 'audius-row'
-      const img = document.createElement('img')
-      img.className = 'audius-art round'
-      img.alt = ''
+      let img
       if (artist.artSmall) {
-        img.onerror = () => { img.classList.add('empty'); img.removeAttribute('src') }
+        img = document.createElement('img')
+        img.className = 'audius-art round'
+        img.alt = ''
+        img.onerror = () => {
+          const ph = document.createElement('div')
+          ph.className = 'audius-art round empty'
+          ph.setAttribute('aria-hidden', 'true')
+          img.replaceWith(ph)
+        }
         img.src = artist.artSmall
       } else {
-        img.classList.add('empty')
+        img = document.createElement('div')
+        img.className = 'audius-art round empty'
+        img.setAttribute('aria-hidden', 'true')
       }
       const btn = document.createElement('button')
       btn.type = 'button'
@@ -958,9 +1072,11 @@ function renderAudiusPanel() {
 async function openArtistProfile(artist) {
   if (!artist?.id) return
   viewingArtist = artist
+  artistViewOpen = true
   if ($('archiveResults')) $('archiveResults').hidden = true
   if ($('archiveForm')) $('archiveForm').hidden = true
   if ($('archivePresets')) $('archivePresets').hidden = true
+  if ($('sourceFilterRow')) $('sourceFilterRow').hidden = true
   const view = $('artistView')
   if (!view) return
   view.hidden = false
@@ -1030,29 +1146,79 @@ async function openArtistProfile(artist) {
   }
 }
 
-async function runArchiveSearch(query) {
+function runArchiveSearch(query) {
   const host = $('archiveResults')
-  if (!host || typeof searchAudius !== 'function') return
+  if (!host) return
   const q = String(query || '').trim()
   if (!q) return
+  const seq = ++musicSearchSeq
   audiusSubTab = 'discover'
-  renderAudiusPanel()
+  discoverAudiusTracks = []
+  discoverArchiveTracks = []
+  lastDiscoverTracks = []
+  audiusSearchLoading = typeof searchAudius === 'function'
+  archiveSearchLoading = typeof searchVerifiedArchiveTracks === 'function'
+  archiveStatusText = archiveSearchLoading ? 'Checking Archive…' : ''
   if ($('archiveQuery')) $('archiveQuery').value = q
-  host.replaceChildren()
-  const loading = document.createElement('div')
-  loading.className = 'empty-msg'
-  loading.textContent = 'Searching Audius…'
-  host.append(loading)
-  try {
-    const tracks = await searchAudius(q, 18)
-    lastDiscoverTracks = tracks
-    renderAudiusPanel()
-  } catch {
+  renderAudiusPanel()
+
+  let audiusFailed = false
+  let archiveFailed = false
+  const showTotalFailure = () => {
+    if (audiusSearchLoading || archiveSearchLoading || lastDiscoverTracks.length) return
+    if (audiusSubTab !== 'discover' || artistViewOpen) return
+    if (!audiusFailed && !archiveFailed) return
     host.replaceChildren()
     const err = document.createElement('div')
     err.className = 'empty-msg'
-    err.textContent = 'Unable to reach Audius right now.'
+    err.textContent = 'Unable to reach Audius or Internet Archive right now.'
     host.append(err)
+  }
+
+  // Primary fast source: render Audius immediately (~0.5 s).
+  if (typeof searchAudius === 'function') {
+    searchAudius(q, 16)
+      .then(tracks => {
+        if (seq !== musicSearchSeq) return
+        audiusSearchLoading = false
+        discoverAudiusTracks = tracks
+        lastDiscoverTracks = mergeDiscoverTracks()
+        if (audiusSubTab === 'discover' && !artistViewOpen) renderAudiusPanel()
+      })
+      .catch(() => {
+        if (seq !== musicSearchSeq) return
+        audiusSearchLoading = false
+        audiusFailed = true
+        showTotalFailure()
+        if (audiusSubTab === 'discover' && !artistViewOpen && lastDiscoverTracks.length) renderAudiusPanel(true)
+      })
+  }
+
+  // Secondary catalog: pre-verified Internet Archive tracks append quietly in background.
+  if (typeof searchVerifiedArchiveTracks === 'function') {
+    searchVerifiedArchiveTracks(q, 12)
+      .then(arcTracks => {
+        if (seq !== musicSearchSeq) return
+        archiveSearchLoading = false
+        const beforeCount = lastDiscoverTracks.length
+        discoverArchiveTracks = arcTracks
+        lastDiscoverTracks = mergeDiscoverTracks()
+        const added = Math.max(0, lastDiscoverTracks.length - beforeCount)
+        archiveStatusText = added
+          ? '+' + added + ' from Archive'
+          : (arcTracks.length ? 'Archive matched' : 'No Archive matches')
+        syncArchiveStatusEl()
+        if (audiusSubTab === 'discover' && !artistViewOpen) renderAudiusPanel(true)
+      })
+      .catch(() => {
+        if (seq !== musicSearchSeq) return
+        archiveSearchLoading = false
+        archiveFailed = true
+        archiveStatusText = 'Archive unavailable'
+        syncArchiveStatusEl()
+        showTotalFailure()
+        if (audiusSubTab === 'discover' && !artistViewOpen && musicSourceFilter === 'archive') renderAudiusPanel()
+      })
   }
 }
 
@@ -1076,6 +1242,12 @@ function initArchiveTab() {
   for (const tab of document.querySelectorAll('[data-atab]')) {
     tab.onclick = () => {
       audiusSubTab = tab.dataset.atab
+      renderAudiusPanel()
+    }
+  }
+  for (const btn of document.querySelectorAll('[data-src]')) {
+    btn.onclick = () => {
+      musicSourceFilter = btn.dataset.src || 'all'
       renderAudiusPanel()
     }
   }

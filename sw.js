@@ -1,11 +1,12 @@
 // Lightweight offline shell cache for Elsewhere.
 // Caches same-origin UI shell & fonts only; never caches radio streams or external APIs.
-const CACHE = 'elsewhere-shell-v2'
+const CACHE = 'elsewhere-shell-v3'
 const SHELL = [
   '/',
   '/index.html',
   '/style.css',
   '/app.js',
+  '/archive.js',
   '/audius.js',
   '/quotes.js',
   '/solar.js',
