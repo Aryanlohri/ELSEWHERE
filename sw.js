@@ -1,6 +1,6 @@
 // Lightweight offline shell cache for Elsewhere.
 // Caches same-origin UI shell & fonts only; never caches radio streams or external APIs.
-const CACHE = 'elsewhere-shell-v1'
+const CACHE = 'elsewhere-shell-v2'
 const SHELL = [
   '/',
   '/index.html',
@@ -12,6 +12,8 @@ const SHELL = [
   '/spotify.js',
   '/focus.js',
   '/atlas.js',
+  '/palette.js',
+  '/vibe.js',
   '/assets/soundscape.js',
   '/assets/illustrations.js',
   '/assets/atmosphere.js',

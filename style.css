@@ -852,13 +852,60 @@ body.mixer-open #dial{opacity:0;pointer-events:none}
 }
 #weatherModes button{padding:5px 2px;font-size:11px;border-radius:10px;color:var(--muted)}
 #weatherModes button[aria-pressed=true]{background:rgba(255,255,255,.12);color:var(--warm)}
-.mixer-meta-row{display:flex;justify-content:flex-end;margin-top:8px}
-#tactileClick{
+.mixer-meta-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.07)}
+.mixer-switches{display:flex;align-items:center;gap:12px}
+.rule-btn{
+  margin-left:auto;padding:2px 9px;border-radius:10px;font:var(--mono);font-size:9.5px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);
+}
+.rule-btn:hover,.rule-btn[aria-pressed=true]{color:var(--warm);border-color:var(--edge-tint)}
+#tapeWarmth,#tactileClick{
   appearance:none;background:#fff2;flex:none;width:30px;height:17px;border-radius:14px;padding:2.5px;cursor:pointer;
 }
-#tactileClick:before{content:"";display:block;background:#fff;width:12px;height:12px;border-radius:50%;transition:transform .22s var(--ease)}
-#tactileClick:checked{background:var(--warm)}
-#tactileClick:checked:before{background:#241e21;transform:translateX(13px)}
+#tapeWarmth:before,#tactileClick:before{content:"";display:block;background:#fff;width:12px;height:12px;border-radius:50%;transition:transform .22s var(--ease)}
+#tapeWarmth:checked,#tactileClick:checked{background:var(--warm)}
+#tapeWarmth:checked:before,#tactileClick:checked:before{background:#241e21;transform:translateX(13px)}
+
+/* Custom Saved Rooms ("My Rooms") in Gallery */
+#myRoomsWrap{display:grid;gap:8px;margin-bottom:14px}
+.room-save-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.room-save-form input{padding:9px 13px!important;font-size:12.5px;border-radius:14px!important}
+#myRoomsList{display:flex;flex-wrap:wrap;gap:6px}
+.room-chip{
+  display:inline-flex;align-items:center;border-radius:18px;
+  background:rgba(255,208,175,.09);border:1px solid var(--edge-tint);overflow:hidden;
+}
+.room-chip-play{
+  padding:5px 10px 5px 12px;font-size:12px;font-weight:500;color:var(--warm);border-radius:0;
+}
+.room-chip-del{
+  padding:5px 9px 5px 4px;font-size:12px;color:var(--muted);border-radius:0;
+}
+.room-chip-del:hover{color:#fff;background:rgba(255,255,255,.08)}
+
+/* Focus quick duration presets */
+#focusPresets{
+  display:flex;justify-content:center;gap:6px;margin:-14px 0 18px;
+}
+#focusPresets button{
+  padding:5px 13px;font:var(--mono);font-size:11px;border-radius:14px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);color:var(--muted);
+}
+#focusPresets button:hover{color:var(--warm);border-color:var(--edge-tint);background:rgba(255,255,255,.12)}
+
+/* Discreet bottom-right '?' shortcut hint pill (desktop only) */
+#shortcutsHint{
+  position:fixed;right:4vw;bottom:max(2.6dvh,env(safe-area-inset-bottom));z-index:13;
+  width:32px;height:32px;padding:0;border-radius:50%;
+  font:450 12px/1 Mono,monospace;color:rgba(255,247,237,.58);
+  background:rgba(10,13,22,.34);border:1px solid rgba(255,255,255,.12);
+  backdrop-filter:blur(12px);
+  transition:opacity .6s var(--ease),color .25s,border-color .25s,background .25s;
+}
+#shortcutsHint:hover{color:var(--warm);border-color:var(--edge-tint);background:rgba(255,255,255,.12)}
+body.idle #shortcutsHint,body:has(#spotifyDock:not([hidden])) #shortcutsHint{opacity:0;pointer-events:none}
+@media(max-width:900px){#shortcutsHint{display:none}}
 
 .archive-right{display:flex;align-items:center;gap:6px;flex:none}
 .archive-qplay{

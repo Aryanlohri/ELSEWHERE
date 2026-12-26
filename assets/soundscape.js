@@ -180,6 +180,33 @@ function renderSoundscapeControls() {
   syncSoundscapeUI()
 }
 
+function getCurrentMixSnapshot() {
+  const out = {}
+  const layers = currentLayers()
+  for (const id of layers) {
+    const audio = channelPool.get(id)
+    const activeVol = channelLevel(id)
+    if (audio && !audio.paused && activeVol > 0) out[id] = activeVol
+  }
+  return out
+}
+
+function toggleAllAmbience() {
+  if (isAmbientPlaying()) {
+    stopAllAmbience()
+    if (typeof announce === 'function') announce('Ambience paused')
+    return false
+  }
+  const layers = currentLayers()
+  const defaults = [34, 22, 18]
+  layers.forEach((id, i) => {
+    const vol = channelLevel(id) || defaults[i] || 22
+    setChannelPlaying(id, true, vol)
+  })
+  if (typeof announce === 'function') announce('Ambience playing')
+  return true
+}
+
 function syncSoundscapeUI() {
   const host = $('soundscape')
   if (host) {
@@ -203,6 +230,10 @@ function syncSoundscapeUI() {
   const wet = isAmbientPlaying()
   $('volume').classList.toggle('wet', wet)
   $('volume').innerHTML = icon(wet || visibleArt?.rain ? 'rain' : 'sound')
+  if ($('ambienceToggleAll')) {
+    $('ambienceToggleAll').textContent = wet ? 'Stop all' : 'Play mix'
+    $('ambienceToggleAll').setAttribute('aria-pressed', String(wet))
+  }
 }
 
 function crossfadeSceneSoundscape(previousLayers, nextLayers) {

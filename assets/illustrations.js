@@ -397,6 +397,7 @@ async function displayArt(art) {
     showRain()
   }
   save('illustration', art.id)
+  if (firstLoadDone && art.rain && typeof spawnWelcomeRipples === 'function') spawnWelcomeRipples()
   if (firstLoadDone && typeof playTactileClick === 'function') playTactileClick()
   if (firstLoadDone && art.quoteMood && typeof quoteMoodBridge === 'function') quoteMoodBridge(art.quoteMood, true)
   if (typeof syncMediaSession === 'function') syncMediaSession()
@@ -657,7 +658,8 @@ function startLoaderCurtain() {
 }
 startLoaderCurtain()
 
-const initial = read('illustration', read('roomSettings', {}).art)
+const hashArt = (location.hash && typeof decodeVibeHash === 'function') ? decodeVibeHash(location.hash)?.scene : null
+const initial = hashArt || read('illustration', read('roomSettings', {}).art)
 displayArt(illustrations.find(art => art.id === initial) || illustrations[0]).finally(() => {
   if (resolveFirstArt) { resolveFirstArt(); resolveFirstArt = null }
 })

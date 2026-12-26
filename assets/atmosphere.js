@@ -33,6 +33,19 @@ function spawnShootingStar(t, fromX) {
   })
 }
 
+function spawnWelcomeRipples() {
+  if (!motionAllowed()) return
+  const now = performance.now() / 1000
+  for (let i = 0; i < 3; i++) {
+    ripples.push({
+      x: 340 + Math.random() * 920,
+      y: 720 + Math.random() * 140,
+      t: now + i * 0.28
+    })
+  }
+  if (ripples.length > 12) ripples.splice(0, ripples.length - 12)
+}
+
 function spawnLantern(sx, sy, t) {
   lanterns.push({
     x: sx,
@@ -352,6 +365,7 @@ function drawInteractiveParticles(g, t) {
   for (let i = ripples.length - 1; i >= 0; i--) {
     const r = ripples[i]
     const age = (t - r.t) / 1.8
+    if (age < 0) continue
     if (age >= 1) { ripples.splice(i, 1); continue }
     g.save()
     for (let k = 0; k < 2; k++) {
@@ -827,6 +841,20 @@ painters.skyline = (g, t) => {
     halo(g, (t * (6 + i * 1.2) + i * 380) % 2300 - 350, 260 + 55 * Math.sin(i * 1.7), 310, '#303b66', 0.28)
   }
 
+  // Subtle distant sweeping city searchlight beam drifting behind far clouds.
+  g.save()
+  g.globalCompositeOperation = 'screen'
+  const beamX = 520 + Math.sin(t * 0.19) * 260
+  const beamAngle = Math.sin(t * 0.24) * 0.34
+  g.translate(beamX, 620)
+  g.rotate(beamAngle)
+  const beamGrad = g.createLinearGradient(0, 0, 0, -560)
+  beamGrad.addColorStop(0, 'rgba(182,212,255,0.085)')
+  beamGrad.addColorStop(1, 'rgba(182,212,255,0)')
+  g.fillStyle = beamGrad
+  g.beginPath(); g.moveTo(-12, 0); g.lineTo(12, 0); g.lineTo(76, -560); g.lineTo(-76, -560); g.closePath(); g.fill()
+  g.restore()
+
   // 4. Far skyline layer (soft slate silhouette).
   const horizonY = 740
   drawTowerLayer(g, skyFar, horizonY - 25, '#12192e', t, px * -6, 0.45)
@@ -890,6 +918,16 @@ painters.skyline = (g, t) => {
     g.fillStyle = i % 3 === 0 ? '#ffbc8a' : i % 3 === 1 ? '#7cd8f0' : '#ffb0a2'
     g.globalAlpha = pulse
     g.fillRect(rx + Math.sin(t * 1.2 + i) * 3, ry, rw, 1.5 + seeded(i + 5) * 1.6)
+  }
+  // Faint shimmering reflection of the gliding elevated train crossing below.
+  const reflX = ((t * 145) % 2500) - 520 + px * -12
+  for (let car = 0; car < 5; car++) {
+    const cx = reflX + car * 76
+    const rg = g.createLinearGradient(cx + 35, 742, cx + 35, 868)
+    rg.addColorStop(0, 'rgba(255,216,154,0.12)')
+    rg.addColorStop(1, 'rgba(255,216,154,0)')
+    g.fillStyle = rg
+    g.fillRect(cx + 6 + Math.sin(t * 2.2 + car) * 4, 742, 58, 126)
   }
   g.restore()
 

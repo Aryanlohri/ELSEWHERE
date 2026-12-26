@@ -362,9 +362,20 @@ function dispose(player) {
   player.removeAttribute('src')
   player.load()
 }
-// Real Web Audio FFT visualizer for CORS-enabled Archive tracks.
+// Real Web Audio FFT visualizer + optional analog Lo-Fi Tape Warmth DSP chain.
 let fftCtx = null, fftAnalyser = null, fftData = null, fftRaf = 0
+let tapeLowShelf = null, tapeLowPass = null, fftGraphConnected = false
+let tapeWarmthEnabled = read('tapeWarmth', false)
 window.audioEnergy = 0
+
+function applyTapeWarmthDSP() {
+  if (!fftCtx || !tapeLowShelf || !tapeLowPass) return
+  const now = fftCtx.currentTime
+  tapeLowShelf.gain.setTargetAtTime(tapeWarmthEnabled ? 2.8 : 0, now, 0.08)
+  tapeLowPass.frequency.setTargetAtTime(tapeWarmthEnabled ? 3800 : 20000, now, 0.08)
+  tapeLowPass.Q.setTargetAtTime(tapeWarmthEnabled ? 0.65 : 0.707, now, 0.08)
+}
+
 function detachFFT() {
   cancelAnimationFrame(fftRaf)
   window.audioEnergy = 0
@@ -379,13 +390,24 @@ function attachFFT(player) {
     if (!AudioCtx) return
     fftCtx ??= new AudioCtx()
     if (fftCtx.state === 'suspended') fftCtx.resume().catch(() => {})
-    fftAnalyser ??= fftCtx.createAnalyser()
-    fftAnalyser.fftSize = 128
-    fftAnalyser.smoothingTimeConstant = 0.78
-    fftData ??= new Uint8Array(fftAnalyser.frequencyBinCount)
+    if (!fftGraphConnected) {
+      tapeLowShelf = fftCtx.createBiquadFilter()
+      tapeLowShelf.type = 'lowshelf'
+      tapeLowShelf.frequency.value = 180
+      tapeLowPass = fftCtx.createBiquadFilter()
+      tapeLowPass.type = 'lowpass'
+      fftAnalyser = fftCtx.createAnalyser()
+      fftAnalyser.fftSize = 128
+      fftAnalyser.smoothingTimeConstant = 0.78
+      fftData = new Uint8Array(fftAnalyser.frequencyBinCount)
+      tapeLowShelf.connect(tapeLowPass)
+      tapeLowPass.connect(fftAnalyser)
+      fftAnalyser.connect(fftCtx.destination)
+      fftGraphConnected = true
+    }
+    applyTapeWarmthDSP()
     const src = fftCtx.createMediaElementSource(player)
-    src.connect(fftAnalyser)
-    fftAnalyser.connect(fftCtx.destination)
+    src.connect(tapeLowShelf)
     document.body.classList.add('fft-live')
     const barEls = [...document.querySelectorAll('#bars i')]
     const bins = [2, 6, 12, 22, 34]
@@ -1332,6 +1354,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') step(-1)
   if (e.key.toLowerCase() === 's') $('still').click()
   if (e.key.toLowerCase() === 'f') $('focus').click()
+  if (e.key === 'M' && e.shiftKey) {
+    if (typeof toggleAllAmbience === 'function') toggleAllAmbience()
+    return
+  }
   if (e.key.toLowerCase() === 'm') toggleFullscreen()
   if (e.key === '?') { e.preventDefault(); openShortcuts() }
   if (e.key.toLowerCase() === 'v') {
@@ -1485,6 +1511,150 @@ for (const btn of document.querySelectorAll('[data-weather]')) {
   }
 }
 syncWeatherButtons()
+
+if ($('shortcutsHint')) $('shortcutsHint').onclick = openShortcuts
+if ($('ambienceToggleAll')) {
+  $('ambienceToggleAll').onclick = () => typeof toggleAllAmbience === 'function' && toggleAllAmbience()
+}
+if ($('tapeWarmth')) {
+  $('tapeWarmth').checked = tapeWarmthEnabled
+  $('tapeWarmth').onchange = () => {
+    tapeWarmthEnabled = $('tapeWarmth').checked
+    save('tapeWarmth', tapeWarmthEnabled)
+    applyTapeWarmthDSP()
+    if (typeof playTactileClick === 'function') playTactileClick()
+    announce(tapeWarmthEnabled ? 'Tape warmth · On' : 'Tape warmth · Off')
+  }
+}
+
+// Shareable Vibe Links & Custom Saved Rooms ("My Rooms").
+function currentVibeSnapshot() {
+  const qs = read('quoteState', {})
+  return {
+    scene: (typeof pending !== 'undefined' && pending?.id) || (typeof visibleArt !== 'undefined' && visibleArt?.id) || read('illustration', 'ramen'),
+    weather: typeof weatherMode !== 'undefined' ? weatherMode : read('weatherMode', 'auto'),
+    viz: window.vizMode || read('vizMode', 'horizon'),
+    grade: gradeMode || 'scene',
+    quoteMood: qs.mood || 'all',
+    tapeWarmth: !!tapeWarmthEnabled,
+    mix: typeof getCurrentMixSnapshot === 'function' ? getCurrentMixSnapshot() : {}
+  }
+}
+
+function applyVibeState(state, label, autoPlayMix = true) {
+  if (!state || typeof state !== 'object') return
+  if (state.scene && typeof illustrations !== 'undefined') {
+    const art = illustrations.find(a => a.id === state.scene)
+    if (art && typeof displayArt === 'function') displayArt(art)
+  }
+  if (state.weather) {
+    weatherMode = state.weather
+    save('weatherMode', weatherMode)
+    syncWeatherButtons()
+  }
+  if (state.viz && typeof setVizMode === 'function') {
+    window.vizMode = state.viz
+    save('vizMode', state.viz)
+    for (const btn of document.querySelectorAll('[data-viz]')) {
+      btn.ariaPressed = String(btn.dataset.viz === state.viz)
+    }
+  }
+  if (state.grade) {
+    gradeMode = state.grade
+    save('gradeMode', gradeMode)
+    applySkyGrade()
+  }
+  if (typeof state.tapeWarmth === 'boolean') {
+    tapeWarmthEnabled = state.tapeWarmth
+    save('tapeWarmth', tapeWarmthEnabled)
+    if ($('tapeWarmth')) $('tapeWarmth').checked = tapeWarmthEnabled
+    applyTapeWarmthDSP()
+  }
+  if (state.quoteMood && typeof quoteMoodBridge === 'function') {
+    quoteMoodBridge(state.quoteMood)
+  }
+  if (state.mix && Object.keys(state.mix).length) {
+    if (autoPlayMix && typeof applyAmbientMix === 'function') {
+      setTimeout(() => applyAmbientMix(state.mix), 180)
+    } else if (typeof channelState === 'object') {
+      for (const [k, v] of Object.entries(state.mix)) channelState[k] = v
+      save('ambientMix', channelState)
+      if (typeof syncSoundscapeUI === 'function') syncSoundscapeUI()
+    }
+  }
+  if (label) announce(label)
+}
+
+async function copyVibeLink() {
+  if (typeof encodeVibeHash !== 'function') return
+  const hash = encodeVibeHash(currentVibeSnapshot())
+  const url = location.origin + location.pathname + hash
+  try {
+    await navigator.clipboard.writeText(url)
+    announce('Copied vibe link')
+  } catch {
+    announce('Link ready: ' + hash)
+  }
+}
+if ($('copyVibeBtn')) $('copyVibeBtn').onclick = copyVibeLink
+
+let customRooms = read('customRooms', [])
+if (!Array.isArray(customRooms)) customRooms = []
+function renderCustomRooms() {
+  const list = $('myRoomsList')
+  if (!list) return
+  list.replaceChildren()
+  list.hidden = !customRooms.length
+  for (const room of customRooms) {
+    const chip = document.createElement('div')
+    chip.className = 'room-chip'
+    const playBtn = document.createElement('button')
+    playBtn.type = 'button'
+    playBtn.className = 'room-chip-play'
+    playBtn.textContent = room.name
+    playBtn.title = [room.scene, room.weather, room.viz].filter(Boolean).join(' · ')
+    playBtn.onclick = () => {
+      $('gallery').close()
+      applyVibeState(room, 'Room · ' + room.name, true)
+    }
+    const delBtn = document.createElement('button')
+    delBtn.type = 'button'
+    delBtn.className = 'room-chip-del'
+    delBtn.ariaLabel = 'Remove room ' + room.name
+    delBtn.textContent = '×'
+    delBtn.onclick = () => {
+      customRooms = customRooms.filter(r => r.id !== room.id)
+      save('customRooms', customRooms)
+      renderCustomRooms()
+    }
+    chip.append(playBtn, delBtn)
+    list.append(chip)
+  }
+}
+if ($('saveRoomForm')) {
+  $('saveRoomForm').onsubmit = e => {
+    e.preventDefault()
+    const rawName = $('roomNameInput').value
+    const name = typeof sanitizeRoomName === 'function' ? sanitizeRoomName(rawName) : rawName.trim().slice(0, 32)
+    if (!name) return
+    const snap = currentVibeSnapshot()
+    const room = {id: 'rm_' + Date.now().toString(36), name, ...snap}
+    customRooms = [room, ...customRooms.filter(r => r.name.toLowerCase() !== name.toLowerCase())].slice(0, 12)
+    save('customRooms', customRooms)
+    $('roomNameInput').value = ''
+    renderCustomRooms()
+    announce('Saved room · ' + name)
+  }
+}
+renderCustomRooms()
+
+// Hydrate vibe link hash safely on startup (never auto-plays audio before user gesture).
+if (location.hash && typeof decodeVibeHash === 'function') {
+  const incomingVibe = decodeVibeHash(location.hash)
+  if (incomingVibe) {
+    setTimeout(() => applyVibeState(incomingVibe, 'Loaded shared vibe', false), 60)
+  }
+}
 
 // Opt-in tactile switch click setting.
 if ($('tactileClick')) {

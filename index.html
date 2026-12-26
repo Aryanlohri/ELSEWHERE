@@ -192,7 +192,7 @@
           <input id="level" type="range" min="0" max="100">
           <output for="level" id="percent"></output>
         </div>
-        <div class="section-rule"><span>Ambience</span></div>
+        <div class="section-rule"><span>Ambience</span><button type="button" id="ambienceToggleAll" class="rule-btn" aria-pressed="false">Play mix</button></div>
         <div id="soundscape"></div>
         <div class="section-rule"><span>Atmosphere</span></div>
         <div id="gradeModes" role="group" aria-label="Lighting mode">
@@ -227,7 +227,11 @@
           <label class="autoskip-toggle" for="autoSkip">Auto-skip<input type="checkbox" id="autoSkip"></label>
         </div>
         <div class="mixer-meta-row">
-          <label class="autoskip-toggle" for="tactileClick">Tactile switch click<input type="checkbox" id="tactileClick"></label>
+          <button type="button" id="copyVibeBtn" class="pill-action-xs" title="Copy shareable link to this exact vibe">Copy vibe link</button>
+          <div class="mixer-switches">
+            <label class="autoskip-toggle" for="tapeWarmth" title="Gentle analog low-pass warmth for Audius and local tracks">Tape<input type="checkbox" id="tapeWarmth"></label>
+            <label class="autoskip-toggle" for="tactileClick">Click<input type="checkbox" id="tactileClick"></label>
+          </div>
         </div>
       </div>
       <div id="capsule">
@@ -244,6 +248,8 @@
     </div>
     <div id="dots" role="group" aria-label="Illustrations"></div>
   </footer>
+
+  <button type="button" id="shortcutsHint" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
 
   <aside id="spotifyDock" aria-label="Spotify player" hidden>
     <div class="dock-head">
@@ -272,6 +278,13 @@
       <button type="button" data-escape="tokyo">Midnight Tokyo</button>
       <button type="button" data-escape="train">Last Train Home</button>
       <button type="button" data-escape="cafe">Corner Café</button>
+    </div>
+    <div id="myRoomsWrap">
+      <form id="saveRoomForm" class="room-save-form">
+        <input id="roomNameInput" type="text" maxlength="32" autocomplete="off" placeholder="Save current scene + mix as a room (e.g. Rainy Desk)" aria-label="Custom room name">
+        <button type="submit" id="saveRoomBtn" class="pill-action">Save room</button>
+      </form>
+      <div id="myRoomsList" hidden></div>
     </div>
     <div id="galleryTabs" class="filters" role="group" aria-label="Collection filter">
       <button type="button" data-gfilter="all" aria-pressed="true">All</button>
@@ -372,6 +385,12 @@
       <button data-mode="Focus">Focus</button><button data-mode="Break">Break</button>
     </div>
     <div id="readTime"></div>
+    <div id="focusPresets" role="group" aria-label="Quick duration presets">
+      <button type="button" data-preset-min="15">15m</button>
+      <button type="button" data-preset-min="25">25m</button>
+      <button type="button" data-preset-min="45">45m</button>
+      <button type="button" data-preset-min="60">60m</button>
+    </div>
     <input id="intention" type="text" maxlength="90" placeholder="What are you working on?" aria-label="Focus intention">
     <label>Minutes<input type="number" min="1" max="240" id="minutes" inputmode="numeric"></label>
     <label>Automatic 5-minute break<input type="checkbox" id="autoBreak"></label>
@@ -463,6 +482,7 @@
   <script src="focus.js"></script>
   <script src="atlas.js"></script>
   <script src="palette.js"></script>
+  <script src="vibe.js"></script>
   <script src="app.js"></script>
   <script src="assets/soundscape.js"></script>
   <script src="assets/illustrations.js"></script>

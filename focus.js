@@ -369,6 +369,14 @@ function setupFocus() {
     event.target.value = duration
     replace(newSession(task.mode, duration))
   }
+  for (const btn of document.querySelectorAll('[data-preset-min]')) {
+    btn.onclick = () => {
+      if (task.end) return
+      const duration = Math.max(1, Math.min(240, Number(btn.dataset.presetMin) || 25))
+      replace(newSession(task.mode, duration))
+      if (typeof playTactileClick === 'function') playTactileClick()
+    }
+  }
   $('begin').onclick = () => {
     stopBreathwork()
     if (task.end) {

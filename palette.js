@@ -5,7 +5,20 @@ let paletteItems = []
 let paletteIdx = 0
 
 function buildPaletteCommands() {
-  const cmds = [
+  const cmds = []
+  // User-saved Custom Rooms ("My Rooms") appear right at the top of ⌘K!
+  const savedRooms = read('customRooms', [])
+  if (Array.isArray(savedRooms)) {
+    for (const room of savedRooms) {
+      cmds.push({
+        group:'My Room',
+        label: room.name,
+        sub: [room.scene, room.weather, room.viz].filter(Boolean).join(' · '),
+        run:() => applyVibeState(room, 'Room · ' + room.name)
+      })
+    }
+  }
+  cmds.push(
     // Quick Actions
     {group:'Actions', label:'Drift to Night', sub:'Teleport to a city in night or golden hour', run:() => driftToNight()},
     {group:'Actions', label:'Toggle Stillness', sub:'Minimal clock & ambient view (S)', run:() => $('still').click()},
@@ -18,6 +31,9 @@ function buildPaletteCommands() {
     {group:'Actions', label:'Open Spotify Dock', sub:'Play your Spotify playlist link', run:() => { setDirectoryView('spotify'); $('directory').showModal() }},
     {group:'Actions', label:'Import Local Audio Files', sub:'Drop MP3/WAV/FLAC/M4A directly', run:() => $('localFileInput')?.click()},
     {group:'Actions', label:'Toggle Auto-Drift Scenes', sub:'Cycle 4K scenes every 5 minutes', run:() => setAutoDriftScenes(!read('autoDriftScenes', false))},
+    {group:'Actions', label:'Copy Shareable Vibe Link', sub:'Copy URL with current scene, weather, viz & mix', run:() => copyVibeLink()},
+    {group:'Actions', label:'Toggle Tape Warmth', sub:'Gentle analog low-pass tone filter (Audius/local)', run:() => { const cb = $('tapeWarmth'); if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')) } }},
+    {group:'Actions', label:'Toggle All Ambience', sub:'Play or pause all 3 scene soundscape layers', run:() => typeof toggleAllAmbience === 'function' && toggleAllAmbience()},
     {group:'Actions', label:'Replay Opening Intro', sub:'Watch the astrolabe loading curtain again', run:() => location.reload()},
     {group:'Actions', label:'Toggle Fullscreen Wall Mode', sub:'Immersive full-monitor frame (M)', run:() => toggleFullscreen()},
     {group:'Actions', label:'Keyboard Shortcuts', sub:'Show minimal cheatsheet (?)', run:() => openShortcuts()},
@@ -25,7 +41,7 @@ function buildPaletteCommands() {
     {group:'Actions', label:'Sleep Timer · 30 min', sub:'Smooth 20s fade-out', run:() => setSleepTimer(30)},
     {group:'Actions', label:'Sleep Timer · 60 min', sub:'Smooth 20s fade-out', run:() => setSleepTimer(60)},
     {group:'Actions', label:'Sleep Timer · Off', sub:'Cancel active sleep timer', run:() => setSleepTimer(0)}
-  ]
+  )
 
   // Curated Escape Presets
   for (const [key, label] of [
@@ -111,7 +127,7 @@ function renderPaletteResults(query) {
     }
     matches = [...matches.slice(0, 14), ...stationHits]
   } else {
-    matches = matches.slice(0, 22)
+    matches = matches.slice(0, 30)
   }
 
   paletteItems = matches
