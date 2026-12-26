@@ -1,6 +1,6 @@
 # Elsewhere
 
-World radio, Audius artist radio, 4K animated illustrations, Corner Whisper quotes, and a quiet place to focus.
+World radio, merged Audius + Internet Archive music radio, 4K animated illustrations, Corner Whisper quotes, and a quiet place to focus.
 
 ![Midnight Ramen and the Elsewhere radio](docs/elsewhere.jpg)
 
@@ -14,7 +14,7 @@ With Node.js installed, double-click **Play Elsewhere.cmd** on Windows or run `n
 
 - **World Radio (`Stations → List`):** 4,648 searchable stations across 192 countries with mood chips, live approximate local city times, solar day/night dots, inline hearts, **Drift** to jump to cities in night/golden hour, and **auto-skip** for unavailable streams.
 - **Night-Earth Atlas (`Stations → Atlas`):** Dotted constellation world map plotted from station coordinates, showing solar glow, hover tooltips, curved tuning arcs, and your recent listening trail.
-- **Audius & Artist Radio (`Stations → Audius`):** Fast zero-login full-track streaming (`CORS: *`) with real **Web Audio FFT reactive bars**, cover art everywhere (mixer, rows, OS media keys), **Liked / Artists / Recent** library tabs, in-modal **Artist Profile Peek**, preloaded crossfades, and continuous **related-artist radio** via `/users/{id}/related`.
+- **Music Engine (`Stations → Music`):** Merges fast zero-login **Audius** full-track streaming (`CORS: *`, cover art, `/users/{id}/related` artist radio) with pre-verified **Internet Archive** recordings loaded quietly in the background, complete with `All | Audius | Archive` filters, source badges, silent multi-mirror failover, cross-source radio, **Liked / Artists / Recent** library tabs, and in-modal **Artist Profile Peek**.
 - **Spotify Dock (`Stations → Spotify`):** Paste any `open.spotify.com` playlist, album, or track link to play Spotify's official embed alongside Elsewhere's scenes, soundscapes, and focus timer.
 - **Local Audio Drop (`+ Local` or drag-and-drop):** Drop `.mp3`, `.wav`, `.flac`, `.m4a`, or `.ogg` files anywhere on the window for zero-upload, instant playback with live FFT visualizers and sleep fade.
 - **Mix & Atmosphere:** Click the leftmost icon on the player for Radio volume, scene-curated **3-channel local ambient loops** (with one-tap **Play mix / Stop all**), live **weather overlay** (`Auto · Clear · Rain · Fog · Snow`), **audio-reactive visualizer** (`Horizon · Orbital · Aurora · Off`), **Sky Sync** solar grading, **sleep timer** with 20-second fade-out, opt-in **Lo-Fi Tape warmth** DSP, **Copy vibe link** shareable URL hashes, and an opt-in tactile switch click.
@@ -50,6 +50,6 @@ Always-visible italic quotes in the lower-left corner refreshing every **10 minu
 
 ## Development
 
-Run `npm test` to verify timers, directory integrity, all 13 backgrounds, local WAV loops, solar math, Audius normalization, Spotify URL parsing, and the 160-quote Shuffle-Bag.
+Run `npm test` to verify timers, directory integrity, all 13 backgrounds, local WAV loops, solar math, Audius/Archive normalization, Spotify URL parsing, vibe links, and the 160-quote Shuffle-Bag.
 
-Station listings come from [Radio Browser](https://www.radio-browser.info/). Approximate locations use [GeoNames](https://www.geonames.org/) (CC BY 4.0). Open music streaming uses [Audius](https://audius.co/).
+Station listings come from [Radio Browser](https://www.radio-browser.info/). Approximate locations use [GeoNames](https://www.geonames.org/) (CC BY 4.0). Open music streaming merges [Audius](https://audius.co/) and the [Internet Archive](https://archive.org/).
