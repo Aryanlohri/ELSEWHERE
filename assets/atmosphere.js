@@ -465,30 +465,46 @@ painters.weather = (g, t, id, weather) => {
     }
   }
   if (weather === 'rain') {
-    g.lineWidth = id === 'tower' ? .75 : id === 'skyline' ? .95 : 1.1
-    const density = .75 + .14 * Math.sin(t * .125) + .11 * Math.cos(t * .307)
-    let count = 0
-    for (const [a, b, z] of motes) {
-      if (++count > motes.length * density) break
-      const y = (b + t * (.65 + z * .53)) % 1 * 980 - 55
-      const x = a * 1680 - 40 + y * .024
-      // Warm lantern-tinted rain near Midnight Ramen's eaves.
-      const nearLantern = id === 'ramen' && y > 240 && y < 600 && x > 310 && x < 1290
-      g.strokeStyle = nearLantern ? '#ffd4a6' : '#d4e5ff'
-      g.globalAlpha = id === 'tower'
-        ? .03 + .11 * z * z
-        : nearLantern ? .12 + .34 * z * z : .07 + .34 * z * z
-      g.beginPath()
-      g.moveTo(x, y)
-      g.lineTo(x + .9, y + 8 + z * z * 33)
-      g.stroke()
-      if ((id === 'ramen' || id === 'skyline') && z < .22) {
-        const p = (t * 1.8 + z * 28) % 1
-        g.globalAlpha = (id === 'ramen' ? .26 : .22) * (1 - p)
-        g.strokeStyle = id === 'ramen' ? '#ffcfaa' : '#b8d7ff'
+    const baked = !!visibleArt?.bakedRain
+    if (!baked) {
+      g.lineWidth = id === 'skyline' ? .95 : 1.1
+      const density = .75 + .14 * Math.sin(t * .125) + .11 * Math.cos(t * .307)
+      let count = 0
+      for (const [a, b, z] of motes) {
+        if (++count > motes.length * density) break
+        const y = (b + t * (.65 + z * .53)) % 1 * 980 - 55
+        const x = a * 1680 - 40 + y * .024
+        // Warm lantern-tinted rain near Midnight Ramen's eaves.
+        const nearLantern = id === 'ramen' && y > 240 && y < 600 && x > 310 && x < 1290
+        g.strokeStyle = nearLantern ? '#ffd4a6' : '#d4e5ff'
+        g.globalAlpha = nearLantern ? .12 + .34 * z * z : .07 + .34 * z * z
         g.beginPath()
-        g.ellipse(a * 1600, (id === 'ramen' ? 756 : 785) + b * 115, 2 + 14 * p, 1 + 1.8 * p, 0, 0, 7)
+        g.moveTo(x, y)
+        g.lineTo(x + .9, y + 8 + z * z * 33)
         g.stroke()
+        if ((id === 'ramen' || id === 'skyline') && z < .22) {
+          const p = (t * 1.8 + z * 28) % 1
+          g.globalAlpha = (id === 'ramen' ? .26 : .22) * (1 - p)
+          g.strokeStyle = id === 'ramen' ? '#ffcfaa' : '#b8d7ff'
+          g.beginPath()
+          g.ellipse(a * 1600, (id === 'ramen' ? 756 : 785) + b * 115, 2 + 14 * p, 1 + 1.8 * p, 0, 0, 7)
+          g.stroke()
+        }
+      }
+    } else if (id === 'konbini') {
+      // Angle-matched subtle drifting rain mist so painted-in downpour breathes
+      // naturally without ever creating conflicting double streaks.
+      g.save()
+      for (let i = 0; i < 6; i++) {
+        const y = ((t * 0.24 + i / 6) % 1) * 1100 - 150
+        const x = 320 + i * 210 + y * 0.14
+        halo(g, x, y, 220, '#d8eeff', 0.032)
+      }
+      g.restore()
+    } else if (id === 'cornercafe') {
+      // Soft ambient street mist drifting across the corner bistro.
+      for (let i = 0; i < 4; i++) {
+        halo(g, (t * 14 + i * 480) % 2200 - 300, 560 + 48 * Math.sin(i * 1.8), 320, '#cbe2ee', 0.038)
       }
     }
     // Realistic condensation droplets sliding down indoor window glass.
