@@ -8,7 +8,7 @@ const illustrations = [
   {id:'waters', title:'Still Waters', subtitle:'Blue Hour Reflection', ext:'webp', group:'original', res:'4K', focalX:.69, quoteMood:'moving-on', layers:['water','insects','wind'], fallbackWarm:'#b9dcff'},
   {id:'skyline', title:'Midnight Skyline', subtitle:'Live Cityscape · Rain & Trains', group:'original', res:'Live', rain:true, procedural:true, quoteMood:'aspirational', layers:['rain','street','vinyl'], fallbackWarm:'#ffd1a6'},
   // Refined 4K additions & HD replacements.
-  {id:'cornercafe', title:'Rainy Corner Café', subtitle:'Emerald Stone & Amber Rain', ext:'webp', group:'new', res:'4K', rain:true, quoteMood:'aspirational', layers:['rain','cafe','vinyl'], fallbackWarm:'#ffd099', note:'HD replacement · Refined 4K'},
+  {id:'cornercafe', title:'Rainy Corner Café', subtitle:'Emerald Stone & Amber Rain', ext:'webp', group:'new', res:'4K', rain:true, quoteMood:'aspirational', layers:['rain','cafe','vinyl'], fallbackWarm:'#ffd099', note:'Clean rain-free 4K · live weather'},
   {id:'backstreet', title:'Lantern Alley', subtitle:'Misty Kyoto Machiya Lane', ext:'webp', group:'new', res:'4K', rain:true, quoteMood:'inspirational', layers:['rain','street','wind'], fallbackWarm:'#ffb88a', note:'HD replacement · Refined 4K'},
   {id:'konbini', title:'Konbini Rain', subtitle:'Glowing Vending Machines', ext:'webp', group:'new', res:'4K', rain:true, bakedRain:true, quoteMood:'inspirational', layers:['rain','street','vinyl'], fallbackWarm:'#ffc48e', note:'Letterbox trimmed · Refined 4K'},
   {id:'nightdrive', title:'Night Drive', subtitle:'Quiet Alley & Tail-Lights', ext:'webp', group:'new', res:'4K', quoteMood:'aspirational', layers:['car','insects','vinyl'], fallbackWarm:'#b5caff', note:'Calm anime sky · Refined 4K'},
